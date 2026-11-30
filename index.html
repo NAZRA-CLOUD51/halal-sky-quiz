@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HALAL SKY QUIZ: AUDIT FLIGHT — MPPHM 2020</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1b3a;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      touch-action: none;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Royal blue HUD panels */
+    .royal-hud {
+      background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
+      border: 2.5px solid rgba(147, 197, 253, 0.7);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+    }
+
+    /* Bottom-left glowing virtual analog joystick */
+    #joystickBase {
+      width: 126px;
+      height: 126px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(191, 219, 254, 0.24) 0%, rgba(30, 58, 138, 0.52) 78%);
+      border: 3px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 0 22px rgba(96, 165, 250, 0.55), 0 8px 24px rgba(15, 23, 42, 0.4), inset 0 0 18px rgba(147, 197, 253, 0.35);
+      position: relative;
+      touch-action: none;
+      backdrop-filter: blur(4px);
+    }
+
+    #joystickThumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #fde68a 0%, #f59e0b 65%, #d97706 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.7), 0 6px 14px rgba(15, 23, 42, 0.45);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    /* Quiz overlay and answer cards */
+    .quiz-overlay {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .answer-btn {
+      background: #ffffff;
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 6px 0 #cbd5e1, 0 10px 20px rgba(15, 23, 42, 0.15);
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.12s ease;
+    }
+    .answer-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #60a5fa;
+      box-shadow: 0 8px 0 #93c5fd, 0 14px 24px rgba(37, 99, 235, 0.2);
+    }
+    .answer-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .answer-correct {
+      background: #22c55e !important;
+      border-color: #15803d !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 0 #15803d, 0 14px 28px rgba(34, 197, 94, 0.45) !important;
+    }
+
+    .answer-wrong {
+      background: #ef4444 !important;
+      border-color: #b91c1c !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 0 #b91c1c, 0 14px 28px rgba(239, 68, 68, 0.4) !important;
+    }
+
+    .btn-orange-3d {
+      background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+      border: 2.5px solid #fed7aa;
+      box-shadow: 0 5px 0 #9a3412, 0 12px 24px rgba(234, 88, 12, 0.4);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-orange-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #9a3412;
+    }
+
+    .btn-blue-3d {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      border: 2.5px solid #bfdbfe;
+      box-shadow: 0 5px 0 #1e3a8a, 0 12px 24px rgba(29, 78, 216, 0.4);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-blue-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #1e3a8a;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(147, 197, 253, 0.6);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Perspective Flight Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top Flight HUD -->
+  <header id="flightHud" class="hidden fixed top-0 inset-x-0 z-20 p-3 sm:p-4 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex items-start justify-between gap-2">
+      <div class="pointer-events-auto flex items-center gap-2">
+        <div class="bg-slate-900/75 backdrop-blur-md border border-white/25 text-white px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="hudPlayerLabel" class="text-xs sm:text-sm font-bold tracking-wide">• Player 1</span>
+        </div>
+      </div>
+
+      <div class="royal-hud rounded-2xl px-5 py-2 sm:px-8 sm:py-2.5 text-center text-white pointer-events-auto">
+        <h2 class="font-display text-lg sm:text-2xl font-bold tracking-wide leading-none drop-shadow">
+          CHOOSE A LANE!
+        </h2>
+        <p id="hudSubBanner" class="text-[11px] sm:text-xs font-semibold text-blue-100 mt-1">
+          Question 1 of 8 • Steer joystick into a gate
+        </p>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-2">
+        <div class="hidden sm:flex items-center gap-2 bg-slate-900/75 backdrop-blur-md border border-white/25 px-3.5 py-1.5 rounded-full text-white shadow-lg">
+          <span id="hudDiffBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950">
+            EASY
+          </span>
+          <span id="hudScoreText" class="text-xs sm:text-sm font-extrabold text-amber-300">
+            0 PTS
+          </span>
+        </div>
+
+        <button onclick="toggleAudio()" id="muteBtn" class="bg-slate-900/75 hover:bg-slate-800 backdrop-blur-md border border-white/25 text-white p-2 rounded-full shadow-lg cursor-pointer transition" title="Toggle Sound">
+          <svg id="iconAudioOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="iconAudioOff" class="w-5 h-5 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bottom-Left Glowing Virtual Analog Joystick -->
+  <div id="joystickContainer" class="hidden fixed bottom-5 left-5 sm:bottom-8 sm:left-8 z-20 flex flex-col items-center gap-1.5">
+    <div id="joystickBase">
+      <div id="joystickThumb"></div>
+    </div>
+    <span class="text-[10px] font-extrabold uppercase tracking-wider text-white bg-slate-900/65 px-2.5 py-0.5 rounded-full border border-white/20">
+      Drag / WASD
+    </span>
+  </div>
+
+  <!-- Bottom-Right Quick Gate Helper Buttons -->
+  <div id="quickGateBar" class="hidden fixed bottom-5 right-5 sm:bottom-8 sm:right-8 z-20 flex flex-col items-end gap-1.5">
+    <div class="flex items-center gap-1.5 bg-slate-900/70 backdrop-blur-md p-1.5 rounded-2xl border border-white/20 shadow-xl">
+      <button onclick="steerToGate(0)" class="px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold cursor-pointer transition">RED</button>
+      <button onclick="steerToGate(1)" class="px-2.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold cursor-pointer transition">BLUE</button>
+      <button onclick="steerToGate(2)" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer transition">YELLOW</button>
+      <button onclick="steerToGate(3)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold cursor-pointer transition">GREEN</button>
+    </div>
+    <span class="text-[10px] font-bold text-white/85 bg-slate-900/65 px-2.5 py-0.5 rounded-full">
+      Steer or Tap Lane
+    </span>
+  </div>
+
+  <!-- Start / Mission Launcher Screen -->
+  <section id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-sm overflow-y-auto">
+    <div class="royal-hud max-w-2xl w-full rounded-3xl p-6 sm:p-8 text-white text-center animate-pop my-auto">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 border border-white/30 text-amber-300 text-xs font-extrabold tracking-wider mb-3">
+        <span>✈️ 3D SKY QUIZ • STEER INTO RED, BLUE, YELLOW OR GREEN GATES</span>
+      </div>
+
+      <h1 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white drop-shadow-md mb-2">
+        HALAL SKY QUIZ: AUDIT FLIGHT
+      </h1>
+      <p class="text-xs sm:text-sm font-bold text-blue-100 max-w-xl mx-auto mb-5 leading-relaxed">
+        HALAL AUDITING ANALYSIS ON SANITATION REQUIREMENTS UNDER THE MANUAL PROCEDURE FOR MALAYSIA HALAL CERTIFICATION (DOMESTIC) 2020 (AMENDMENT)
+      </p>
+
+      <div class="bg-slate-950/45 border border-white/20 rounded-2xl p-4 sm:p-5 mb-5 text-left space-y-4">
+        <div>
+          <label for="playerNameInput" class="block text-xs font-extrabold uppercase tracking-wider text-blue-200 mb-1.5">
+            Player / Group Name
+          </label>
+          <input
+            id="playerNameInput"
+            type="text"
+            maxlength="24"
+            placeholder="e.g., Group 1 - Halal Auditors"
+            class="w-full px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-sm sm:text-base focus:outline-none focus:ring-4 focus:ring-amber-400"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <span class="block text-xs font-extrabold uppercase tracking-wider text-blue-200 mb-1.5">
+              Play Mode
+            </span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="modeSoloBtn" onclick="setPlayMode('Solo')" class="py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-amber-400 text-slate-950 border-2 border-white cursor-pointer transition">
+                👤 SOLO MODE
+              </button>
+              <button type="button" id="modeGroupBtn" onclick="setPlayMode('Group')" class="py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white/15 text-white border-2 border-white/25 cursor-pointer transition">
+                👥 GROUP MODE
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-xs font-extrabold uppercase tracking-wider text-blue-200 mb-1.5">
+              Audio &amp; Music
+            </span>
+            <button type="button" id="startAudioBtn" onclick="toggleAudio()" class="w-full py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-emerald-500 text-slate-950 border-2 border-emerald-200 cursor-pointer transition">
+              🔊 SOUND &amp; MUSIC: ON
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mb-6 text-center">
+        <div class="bg-emerald-500/25 border border-emerald-300/40 rounded-xl p-2.5">
+          <span class="block text-xs font-extrabold text-emerald-300">LEVEL 1: EASY</span>
+          <span class="text-[11px] text-white/90">Questions 1–3</span>
+        </div>
+        <div class="bg-amber-500/25 border border-amber-300/40 rounded-xl p-2.5">
+          <span class="block text-xs font-extrabold text-amber-300">LEVEL 2: MEDIUM</span>
+          <span class="text-[11px] text-white/90">Questions 4–6</span>
+        </div>
+        <div class="bg-rose-500/25 border border-rose-300/40 rounded-xl p-2.5">
+          <span class="block text-xs font-extrabold text-rose-300">LEVEL 3: HARD</span>
+          <span class="text-[11px] text-white/90">Questions 7–8</span>
+        </div>
+      </div>
+
+      <button onclick="startGame()" class="btn-orange-3d w-full font-display text-xl sm:text-2xl font-bold text-white py-4 rounded-2xl cursor-pointer tracking-wide">
+        🚀 START FLIGHT (8 QUESTIONS)
+      </button>
+    </div>
+  </section>
+
+  <!-- Timed 2x2 Quiz Modal Card -->
+  <div id="quizModal" class="hidden fixed inset-0 z-40 quiz-overlay flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-slate-100/95 border-4 border-white max-w-4xl w-full rounded-3xl p-4 sm:p-6 shadow-2xl animate-pop my-auto">
+      <div class="royal-hud rounded-2xl p-4 sm:p-5 text-white mb-4">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <span id="modalMetaPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs sm:text-sm font-extrabold tracking-wide">
+            EASY • GREEN LANE • Question 1/8
+          </span>
+
+          <div class="flex items-center gap-1.5 bg-slate-950/50 border border-white/25 px-3 py-1 rounded-full">
+            <span class="text-amber-300 text-xs sm:text-sm">⏱️</span>
+            <span id="modalTimerText" class="font-display text-sm sm:text-base font-bold text-white">15s</span>
+          </div>
+        </div>
+
+        <div class="w-full h-1.5 bg-slate-950/50 rounded-full overflow-hidden mb-3">
+          <div id="modalTimerBar" class="h-full bg-amber-400 transition-all duration-200" style="width: 100%;"></div>
+        </div>
+
+        <h3 id="modalQuestionText" class="font-display text-lg sm:text-2xl font-bold text-center leading-snug">
+          Question text goes here...
+        </h3>
+
+        <div id="modalResultBanner" class="hidden mt-3 py-1.5 px-4 rounded-xl text-center font-extrabold text-sm sm:text-base tracking-wide">
+          ✓ CORRECT +100
+        </div>
+      </div>
+
+      <div id="modalOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"></div>
+
+      <div id="modalAuditNoteBox" class="hidden mt-4 bg-blue-50 border-2 border-blue-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <span class="block text-[11px] font-extrabold uppercase tracking-wider text-blue-700 mb-0.5">
+            📋 Halal Audit Note (MPPHM 2020)
+          </span>
+          <p id="modalAuditNoteText" class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
+            Audit note...
+          </p>
+        </div>
+
+        <button id="nextFlightBtn" onclick="continueNextFlight()" class="btn-blue-3d shrink-0 w-full sm:w-auto px-5 py-3 rounded-xl text-white font-display text-sm sm:text-base font-bold cursor-pointer">
+          NEXT FLIGHT →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Scorecard Screen -->
+  <section id="victoryScreen" class="hidden fixed inset-0 z-50 quiz-overlay flex items-center justify-center p-4 overflow-y-auto">
+    <div class="royal-hud max-w-xl w-full rounded-3xl p-6 sm:p-8 text-white text-center animate-pop my-auto">
+      <div id="victoryStars" class="flex items-center justify-center gap-2 text-4xl sm:text-5xl mb-2 drop-shadow-lg">
+        <span>⭐</span><span>⭐</span><span>⭐</span>
+      </div>
+
+      <div id="victoryPercent" class="font-display text-6xl sm:text-7xl font-bold text-white leading-none my-1 drop-shadow">
+        100
+      </div>
+
+      <p id="victorySummaryLine" class="text-sm sm:text-base font-bold text-blue-100 mt-2 mb-5">
+        Player 1: Correct 8/8 • Score 800
+      </p>
+
+      <div class="mb-5">
+        <button onclick="toggleAuditReview()" class="text-xs font-extrabold uppercase tracking-wider px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-amber-300 cursor-pointer transition">
+          📋 Audit Review Summary (Click to View)
+        </button>
+        <div id="auditReviewDrawer" class="hidden mt-3 text-left bg-slate-950/60 border border-white/20 rounded-2xl p-3.5 max-h-48 overflow-y-auto custom-scroll space-y-2.5"></div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button onclick="copyGameResult()" class="btn-blue-3d w-full sm:w-auto px-6 py-3.5 rounded-2xl font-display text-base sm:text-lg font-bold text-white cursor-pointer">
+          📋 COPY RESULT
+        </button>
+        <button onclick="restartSamePlayer()" class="btn-orange-3d w-full sm:w-auto px-7 py-3.5 rounded-2xl font-display text-base sm:text-lg font-bold text-white cursor-pointer">
+          🔄 PLAY AGAIN
+        </button>
+      </div>
+
+      <p id="copyToast" class="hidden mt-3 text-xs font-extrabold text-emerald-300">
+        ✓ Score summary copied to clipboard!
+      </p>
+    </div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // 1. 8 SANITATION AUDIT QUESTIONS & 8 DISTINCT 3D FLIGHT SCENERIES
+    // =========================================================================
+    const QUESTIONS = [
+      {
+        id: 1,
+        level: 'EASY',
+        scene: 'starry_night',
+        question: 'Under MPPHM (Domestic) 2020 (Amendment), what is mandatory for food handlers before entering the halal processing area?',
+        options: [
+          'Wearing clean protective attire, head covers, and sanitizing hands',
+          'Wearing personal street shoes and decorative jewelry',
+          'Applying strong scented perfume to mask odors',
+          'Sharing single-use cloth towels among staff'
+        ],
+        correct: 0,
+        note: 'Personal hygiene rules under MPPHM 2020 require proper protective attire, hair restraints, and hand sanitization before entering production areas to prevent cross-contamination.'
+      },
+      {
+        id: 2,
+        level: 'EASY',
+        scene: 'city_skyline',
+        question: 'Which type of handwashing tap is required in halal food processing premises under MPPHM 2020 sanitation standards?',
+        options: [
+          'Standard manual twist taps',
+          'Non-hand-operated taps (sensor, knee, or foot-pedal operated)',
+          'Garden hose nozzles without soap dispensers',
+          'Shared water basins without running water'
+        ],
+        correct: 1,
+        note: 'Non-hand-operated taps help prevent re-contamination of washed hands during food processing operations.'
+      },
+      {
+        id: 3,
+        level: 'EASY',
+        scene: 'tropical_ocean',
+        question: 'What is the ruling regarding pets or stray animals within a certified halal premise under MPPHM (Domestic) 2020?',
+        options: [
+          'Allowed in storage areas if kept in cages',
+          'Strictly prohibited from entering the premise compound and production zones',
+          'Permitted outside office hours only',
+          'Allowed if vaccinated by a local veterinarian'
+        ],
+        correct: 1,
+        note: 'Premises must be kept free from pets, pests, and stray animals (especially dogs and cats) to uphold Halalan Toyyiban hygiene and purity.'
+      },
+      {
+        id: 4,
+        level: 'MEDIUM',
+        scene: 'volcanic_canyon',
+        question: 'If equipment or utensils in a processing line come into contact with Najis Mughallazah, what sanitation procedure is mandated before certification?',
+        options: [
+          'Rinsing three times with hot chlorinated water',
+          'Performing Sertu (7 washes: once with soil/clay water and 6 times with clean mutlaq water)',
+          'Wiping with 70% isopropyl alcohol wipes',
+          'Steam sterilization for 30 minutes only'
+        ],
+        correct: 1,
+        note: 'MPPHM 2020 requires verified Sertu cleansing (1 soil-water wash + 6 clean mutlaq water washes) when Najis Mughallazah contamination occurs.'
+      },
+      {
+        id: 5,
+        level: 'MEDIUM',
+        scene: 'tulip_fields',
+        question: 'How must sanitation chemicals, detergents, and pest-control agents be stored during a Halal compliance audit?',
+        options: [
+          'Next to dry halal ingredients for quick access',
+          'In a dedicated, locked, clearly labeled area separated from food and packaging materials',
+          'In unlabeled recycled beverage bottles',
+          'Directly beneath food preparation tables'
+        ],
+        correct: 1,
+        note: 'Sanitation chemicals must be segregated, locked, and clearly labeled away from food and packaging to prevent chemical contamination.'
+      },
+      {
+        id: 6,
+        level: 'MEDIUM',
+        scene: 'stormy_sea',
+        question: 'What is a key audit requirement for drainage systems and waste disposal inside a halal production facility?',
+        options: [
+          'Open drains flowing toward raw material storage',
+          'Covered, trapped drains flowing from clean to dirty zones with covered waste bins emptied regularly',
+          'Accumulating organic waste overnight inside processing rooms',
+          'Discharging untreated grease directly onto loading bays'
+        ],
+        correct: 1,
+        note: 'Covered, trapped drains and regular waste removal prevent pest harborage, odors, and backflow contamination.'
+      },
+      {
+        id: 7,
+        level: 'HARD',
+        scene: 'rainbow_arch',
+        question: 'During a halal audit, an auditor finds dirty floor drains, missing hand-soap dispensers, and expired pest-control logs. What is the immediate audit classification?',
+        options: [
+          'Minor observation with no follow-up needed',
+          'Issuance of a Non-Conformance Report (NCR) requiring documented Corrective Action (CAR) within the stipulated timeframe',
+          'Automatic lifetime ban without appeal',
+          'Verbal reminder recorded only in the company’s private diary'
+        ],
+        correct: 1,
+        note: 'Sanitation non-compliances trigger a Non-Conformance Report (NCR) that must be resolved with verified Corrective Action before approval/renewal.'
+      },
+      {
+        id: 8,
+        level: 'HARD',
+        scene: 'golden_sunset',
+        question: 'Under the Internal Halal Control System (IHCS) / HAS aligned with MPPHM 2020, which sanitation record is mandatory during document verification?',
+        options: [
+          'Employees’ personal social media profiles',
+          'Sanitation Standard Operating Procedures (SSOP), cleaning schedules, chemical MSDS/halal status, and daily verification logs',
+          'Competitor pricing brochures',
+          'Customer loyalty membership cards'
+        ],
+        correct: 1,
+        note: 'Auditors inspect both physical sanitation and documented SSOPs, cleaning schedules, chemical records, and daily verification logs.'
+      }
+    ];
+
+    const LANES = [
+      { name: 'RED',    x: -0.63, fill: 'rgba(239, 68, 68, 0.42)',  border: '#fca5a5', badge: '#dc2626' },
+      { name: 'BLUE',   x: -0.21, fill: 'rgba(14, 165, 233, 0.42)', border: '#7dd3fc', badge: '#0284c7' },
+      { name: 'YELLOW', x:  0.21, fill: 'rgba(250, 204, 21, 0.44)', border: '#fef08a', badge: '#eab308' },
+      { name: 'GREEN',  x:  0.63, fill: 'rgba(34, 197, 94, 0.42)',  border: '#86efac', badge: '#16a34a' }
+    ];
+
+    // =========================================================================
+    // 2. WEB AUDIO ENGINE (SFX + GENTLE BACKGROUND MUSIC)
+    // =========================================================================
+    let audioEnabled = true;
+    let audioCtx = null;
+    let bgmInterval = null;
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (err) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function startBackgroundMusic() {
+      if (bgmInterval) clearInterval(bgmInterval);
+      const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
+      let step = 0;
+      bgmInterval = setInterval(() => {
+        if (!audioEnabled || !audioCtx || state.phase === 'start') return;
+        try {
+          const t = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(melody[step % melody.length], t);
+          gain.gain.setValueAtTime(0.025, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.29);
+          step++;
+        } catch (err) {
+          // Ignore audio playback errors
+        }
+      }, 360);
+    }
+
+    function playSfx(type) {
+      if (!audioEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      try {
+        const t = audioCtx.currentTime;
+        if (type === 'whoosh') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, t);
+          osc.frequency.exponentialRampToValueAtTime(760, t + 0.26);
+          gain.gain.setValueAtTime(0.16, t);
+          gain.gain.exponentialRampToValueAtTime(0.004, t + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.28);
+        } else if (type === 'tick') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(920, t);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.003, t + 0.06);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.06);
+        } else if (type === 'correct') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            const st = t + idx * 0.07;
+            osc.frequency.setValueAtTime(freq, st);
+            gain.gain.setValueAtTime(0.2, st);
+            gain.gain.exponentialRampToValueAtTime(0.004, st + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(st);
+            osc.stop(st + 0.35);
+          });
+        } else if (type === 'wrong') {
+          [190, 145].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            const st = t + idx * 0.14;
+            osc.frequency.setValueAtTime(freq, st);
+            gain.gain.setValueAtTime(0.16, st);
+            gain.gain.exponentialRampToValueAtTime(0.004, st + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(st);
+            osc.stop(st + 0.16);
+          });
+        }
+      } catch (err) {
+        // Ignore audio errors
+      }
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('iconAudioOn').classList.toggle('hidden', !audioEnabled);
+      document.getElementById('iconAudioOff').classList.toggle('hidden', audioEnabled);
+      const startBtn = document.getElementById('startAudioBtn');
+      if (startBtn) {
+        startBtn.textContent = audioEnabled ? '🔊 SOUND & MUSIC: ON' : '🔇 SOUND & MUSIC: OFF';
+        startBtn.className = audioEnabled
+          ? 'w-full py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-emerald-500 text-slate-950 border-2 border-emerald-200 cursor-pointer transition'
+          : 'w-full py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-700 text-slate-200 border-2 border-slate-500 cursor-pointer transition';
+      }
+      if (audioEnabled) {
+        initAudio();
+        playSfx('tick');
+      }
+    }
+
+    // =========================================================================
+    // 3. GAME STATE & QUIZ FLOW
+    // =========================================================================
+    const state = {
+      phase: 'start', // 'start' | 'flying' | 'quiz' | 'victory'
+      playerName: 'Player 1',
+      playMode: 'Solo',
+      qIndex: 0,
+      score: 0,
+      correctCount: 0,
+      chosenLaneIndex: 0,
+      history: [],
+
+      planeX: 0,
+      planeY: 0.15,
+      bankAngle: 0,
+      propAngle: 0,
+      gateZ: 1220,
+      flashAlpha: 0,
+      gateCollided: false,
+
+      timeLeft: 15,
+      timerInterval: null,
+      answered: false
+    };
+
+    function setPlayMode(mode) {
+      state.playMode = mode;
+      const soloBtn = document.getElementById('modeSoloBtn');
+      const groupBtn = document.getElementById('modeGroupBtn');
+      if (mode === 'Solo') {
+        soloBtn.className = 'py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-amber-400 text-slate-950 border-2 border-white cursor-pointer transition';
+        groupBtn.className = 'py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white/15 text-white border-2 border-white/25 cursor-pointer transition';
+      } else {
+        groupBtn.className = 'py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-amber-400 text-slate-950 border-2 border-white cursor-pointer transition';
+        soloBtn.className = 'py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white/15 text-white border-2 border-white/25 cursor-pointer transition';
+      }
+    }
+
+    function startGame() {
+      initAudio();
+      startBackgroundMusic();
+      playSfx('whoosh');
+
+      const rawName = document.getElementById('playerNameInput').value.trim();
+      state.playerName = rawName || (state.playMode === 'Group' ? 'Group 1' : 'Player 1');
+      state.qIndex = 0;
+      state.score = 0;
+      state.correctCount = 0;
+      state.history = [];
+
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+      document.getElementById('flightHud').classList.remove('hidden');
+      document.getElementById('joystickContainer').classList.remove('hidden');
+      document.getElementById('quickGateBar').classList.remove('hidden');
+
+      document.getElementById('hudPlayerLabel').textContent = `• ${state.playerName} (${state.playMode})`;
+      beginFlightLeg();
+    }
+
+    function restartSamePlayer() {
+      startGame();
+    }
+
+    function beginFlightLeg() {
+      const q = QUESTIONS[state.qIndex];
+      state.phase = 'flying';
+      state.gateZ = 1220;
+      state.gateCollided = false;
+      state.planeX = 0;
+      state.planeY = 0.15;
+
+      document.getElementById('hudSubBanner').textContent = `Question ${state.qIndex + 1} of 8 • Steer joystick into a gate`;
+      document.getElementById('hudScoreText').textContent = `${state.score} PTS`;
+
+      const diffBadge = document.getElementById('hudDiffBadge');
+      diffBadge.textContent = q.level;
+      diffBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full ';
+      if (q.level === 'EASY') diffBadge.classList.add('bg-emerald-400', 'text-slate-950');
+      else if (q.level === 'MEDIUM') diffBadge.classList.add('bg-amber-400', 'text-slate-950');
+      else diffBadge.classList.add('bg-rose-500', 'text-white');
+    }
+
+    function steerToGate(laneIdx) {
+      if (state.phase !== 'flying') return;
+      state.planeX = LANES[laneIdx].x;
+      state.planeY = 0.08;
+      if (state.gateZ > 360) state.gateZ = 360;
+    }
+
+    // =========================================================================
+    // 4. VIRTUAL ANALOG JOYSTICK & KEYBOARD CONTROLS
+    // =========================================================================
+    const input = { joyX: 0, joyY: 0, keys: {} };
+    const joyBase = document.getElementById('joystickBase');
+    const joyThumb = document.getElementById('joystickThumb');
+    let isDraggingJoy = false;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width / 2 - 24;
+
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) {
+        dx = (dx / d) * maxR;
+        dy = (dy / d) * maxR;
+      }
+
+      joyThumb.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      input.joyX = dx / maxR;
+      input.joyY = dy / maxR;
+    }
+
+    function releaseJoystick() {
+      isDraggingJoy = false;
+      joyThumb.style.transform = 'translate(-50%, -50%)';
+      input.joyX = 0;
+      input.joyY = 0;
+    }
+
+    joyBase.addEventListener('pointerdown', (e) => {
+      isDraggingJoy = true;
+      joyBase.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointermove', (e) => {
+      if (isDraggingJoy) updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointerup', releaseJoystick);
+    joyBase.addEventListener('pointercancel', releaseJoystick);
+
+    window.addEventListener('keydown', (e) => {
+      input.keys[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      input.keys[e.key.toLowerCase()] = false;
+    });
+
+    // =========================================================================
+    // 5. GATE ENTRY & QUIZ MODAL LOGIC
+    // =========================================================================
+    function triggerGateCollision(laneIdx) {
+      if (state.gateCollided) return;
+      state.gateCollided = true;
+      state.phase = 'quiz';
+      state.chosenLaneIndex = laneIdx;
+      state.flashAlpha = 0.85;
+      playSfx('whoosh');
+
+      setTimeout(() => {
+        openQuizModal();
+      }, 220);
+    }
+
+    function openQuizModal() {
+      const q = QUESTIONS[state.qIndex];
+      const lane = LANES[state.chosenLaneIndex];
+      state.answered = false;
+      state.timeLeft = 15;
+
+      document.getElementById('modalMetaPill').textContent =
+        `${q.level} • ${lane.name} LANE • Question ${state.qIndex + 1}/8`;
+      document.getElementById('modalQuestionText').textContent = q.question;
+      document.getElementById('modalResultBanner').classList.add('hidden');
+      document.getElementById('modalAuditNoteBox').classList.add('hidden');
+
+      const grid = document.getElementById('modalOptionsGrid');
+      grid.innerHTML = '';
+
+      const badges = [
+        { letter: 'A', bg: 'bg-pink-500' },
+        { letter: 'B', bg: 'bg-sky-500' },
+        { letter: 'C', bg: 'bg-cyan-500' },
+        { letter: 'D', bg: 'bg-purple-500' }
+      ];
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.id = `ansBtn_${idx}`;
+        btn.className = 'answer-btn rounded-2xl p-4 sm:p-5 text-left flex items-center gap-3.5 cursor-pointer text-slate-800';
+        btn.onclick = () => submitAnswer(idx);
+        btn.innerHTML = `
+          <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-full ${badges[idx].bg} text-white font-display text-base sm:text-lg font-bold flex items-center justify-center shrink-0 shadow">
+            ${badges[idx].letter}
+          </span>
+          <span class="text-sm sm:text-base font-bold leading-snug">
+            ${optText}
+          </span>
+        `;
+        grid.appendChild(btn);
+      });
+
+      updateTimerDisplay();
+      document.getElementById('quizModal').classList.remove('hidden');
+
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        if (state.answered) return;
+        state.timeLeft -= 1;
+        updateTimerDisplay();
+        if (state.timeLeft <= 5 && state.timeLeft > 0) playSfx('tick');
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerInterval);
+          submitAnswer(-1);
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      document.getElementById('modalTimerText').textContent = `${Math.max(0, state.timeLeft)}s`;
+      document.getElementById('modalTimerBar').style.width = `${(Math.max(0, state.timeLeft) / 15) * 100}%`;
+    }
+
+    function submitAnswer(selectedIdx) {
+      if (state.answered) return;
+      state.answered = true;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+
+      const q = QUESTIONS[state.qIndex];
+      const isCorrect = selectedIdx === q.correct;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById(`ansBtn_${i}`);
+        btn.disabled = true;
+        if (i === q.correct) {
+          btn.classList.add('answer-correct');
+        } else if (i === selectedIdx) {
+          btn.classList.add('answer-wrong');
+        }
+      }
+
+      const banner = document.getElementById('modalResultBanner');
+      banner.classList.remove('hidden');
+
+      if (isCorrect) {
+        playSfx('correct');
+        const bonus = Math.max(0, state.timeLeft * 5);
+        const pts = 100 + bonus;
+        state.score += pts;
+        state.correctCount += 1;
+        banner.className = 'mt-3 py-1.5 px-4 rounded-xl text-center font-extrabold text-sm sm:text-base tracking-wide bg-emerald-500 text-white shadow';
+        banner.textContent = `✓ CORRECT +${pts}`;
+      } else {
+        playSfx('wrong');
+        banner.className = 'mt-3 py-1.5 px-4 rounded-xl text-center font-extrabold text-sm sm:text-base tracking-wide bg-rose-500 text-white shadow';
+        banner.textContent = selectedIdx === -1 ? '⏱ TIME UP! INCORRECT' : '✗ INCORRECT';
+      }
+
+      document.getElementById('hudScoreText').textContent = `${state.score} PTS`;
+
+      state.history.push({
+        qNum: q.id,
+        level: q.level,
+        question: q.question,
+        correctAnswer: `${letters[q.correct]}) ${q.options[q.correct]}`,
+        note: q.note,
+        isCorrect
+      });
+
+      document.getElementById('modalAuditNoteText').textContent = q.note;
+      document.getElementById('nextFlightBtn').textContent =
+        state.qIndex + 1 >= QUESTIONS.length ? 'FINISH FLIGHT ★' : 'NEXT FLIGHT →';
+      document.getElementById('modalAuditNoteBox').classList.remove('hidden');
+    }
+
+    function continueNextFlight() {
+      document.getElementById('quizModal').classList.add('hidden');
+      state.qIndex += 1;
+      if (state.qIndex < QUESTIONS.length) {
+        beginFlightLeg();
+      } else {
+        showVictoryScorecard();
+      }
+    }
+
+    function showVictoryScorecard() {
+      state.phase = 'victory';
+      playSfx('correct');
+
+      document.getElementById('flightHud').classList.add('hidden');
+      document.getElementById('joystickContainer').classList.add('hidden');
+      document.getElementById('quickGateBar').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.remove('hidden');
+
+      const pct = Math.round((state.correctCount / QUESTIONS.length) * 100);
+      document.getElementById('victoryPercent').textContent = `${pct}`;
+      document.getElementById('victorySummaryLine').textContent =
+        `${state.playerName}: Correct ${state.correctCount}/8 • Score ${state.score}`;
+
+      const starsEl = document.getElementById('victoryStars');
+      if (pct >= 80) starsEl.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>';
+      else if (pct >= 50) starsEl.innerHTML = '<span>⭐</span><span>⭐</span><span class="opacity-30">⭐</span>';
+      else starsEl.innerHTML = '<span>⭐</span><span class="opacity-30">⭐</span><span class="opacity-30">⭐</span>';
+
+      const drawer = document.getElementById('auditReviewDrawer');
+      drawer.innerHTML = '';
+      state.history.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'p-2.5 rounded-xl bg-white/10 border border-white/15';
+        div.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+            <span class="${item.isCorrect ? 'text-emerald-300' : 'text-rose-300'}">
+              ${item.isCorrect ? '✓' : '✗'} Q${item.qNum} (${item.level})
+            </span>
+            <span class="text-amber-300">${item.correctAnswer}</span>
+          </div>
+          <p class="text-[11px] text-blue-100 leading-relaxed">${item.note}</p>
+        `;
+        drawer.appendChild(div);
+      });
+    }
+
+    function toggleAuditReview() {
+      document.getElementById('auditReviewDrawer').classList.toggle('hidden');
+    }
+
+    function copyGameResult() {
+      const pct = Math.round((state.correctCount / QUESTIONS.length) * 100);
+      const text = `✈️ HALAL SKY QUIZ: AUDIT FLIGHT (MPPHM 2020)\n👤 ${state.playerName} (${state.playMode})\n🏆 Accuracy: ${pct}% (${state.correctCount}/8 Correct) • Score: ${state.score} PTS`;
+
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+
+        const toast = document.getElementById('copyToast');
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2600);
+      } catch (err) {
+        // Ignore clipboard errors in restricted frames
+      }
+    }
+
+    // =========================================================================
+    // 6. 3D PERSPECTIVE RENDERER (8 SCENERIES + COLORED GATES + PLANE)
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+
+    function handleResize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    const clouds = Array.from({ length: 20 }, () => ({
+      x: (Math.random() - 0.5) * 3.2,
+      y: (Math.random() - 0.5) * 0.9,
+      z: Math.random() * 1200 + 80,
+      size: Math.random() * 75 + 55
+    }));
+
+    const raindrops = Array.from({ length: 85 }, () => ({
+      x: Math.random() * 1600,
+      y: Math.random() * 900,
+      speed: Math.random() * 550 + 650,
+      len: Math.random() * 16 + 10
+    }));
+
+    const stars = Array.from({ length: 65 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.48,
+      r: Math.random() * 2 + 0.8
+    }));
+
+    function updatePhysics(dt) {
+      state.propAngle += 32 * dt;
+
+      if (state.flashAlpha > 0) {
+        state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.5);
+      }
+
+      let mx = input.joyX;
+      let my = input.joyY;
+      if (input.keys['arrowleft'] || input.keys['a']) mx -= 1;
+      if (input.keys['arrowright'] || input.keys['d']) mx += 1;
+      if (input.keys['arrowup'] || input.keys['w']) my -= 1;
+      if (input.keys['arrowdown'] || input.keys['s']) my += 1;
+
+      state.planeX += mx * 1.45 * dt;
+      state.planeY += my * 1.05 * dt;
+      state.planeX = Math.max(-0.82, Math.min(0.82, state.planeX));
+      state.planeY = Math.max(-0.28, Math.min(0.38, state.planeY));
+
+      const targetBank = mx * 0.38;
+      state.bankAngle += (targetBank - state.bankAngle) * 10 * dt;
+
+      const worldSpeed = state.phase === 'flying' ? 250 : 140;
+      clouds.forEach(c => {
+        c.z -= worldSpeed * dt;
+        if (c.z < 30) {
+          c.z = 1220;
+          c.x = (Math.random() - 0.5) * 3.2;
+          c.y = (Math.random() - 0.5) * 0.85;
+        }
+      });
+
+      raindrops.forEach(r => {
+        r.y += r.speed * dt;
+        r.x -= 140 * dt;
+        if (r.y > H) { r.y = -20; r.x = Math.random() * W; }
+        if (r.x < 0) r.x = W;
+      });
+
+      if (state.phase === 'flying') {
+        state.gateZ -= 145 * dt;
+        if (state.gateZ <= 125 && !state.gateCollided) {
+          let closest = 0;
+          let bestDist = 999;
+          LANES.forEach((lane, idx) => {
+            const dist = Math.abs(state.planeX - lane.x);
+            if (dist < bestDist) {
+              bestDist = dist;
+              closest = idx;
+            }
+          });
+          triggerGateCollision(closest);
+        }
+      }
+    }
+
+    function drawEnvironment(sceneType, horizonY) {
+      const scroll = (performance.now() * 0.14) % 80;
+
+      if (sceneType === 'starry_night') {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#071330');
+        sky.addColorStop(1, '#1d4ed8');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        ctx.fillStyle = '#ffffff';
+        stars.forEach(s => {
+          ctx.beginPath();
+          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(W * 0.74, horizonY * 0.34, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
+        sea.addColorStop(0, '#1e3a8a');
+        sea.addColorStop(1, '#091534');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        [-0.45, 0.38].forEach(mx => {
+          const px = W * 0.5 + (mx - state.planeX * 0.3) * W * 0.5;
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.moveTo(px - 85, horizonY + 12);
+          ctx.lineTo(px, horizonY - 58);
+          ctx.lineTo(px + 85, horizonY + 12);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+      } else if (sceneType === 'city_skyline') {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#38bdf8');
+        sky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(W * 0.45, horizonY);
+        ctx.lineTo(W * 0.55, horizonY);
+        ctx.lineTo(W * 0.72, H);
+        ctx.lineTo(W * 0.28, H);
+        ctx.closePath();
+        ctx.fill();
+
+        const bColors = ['#f97316', '#3b82f6', '#eab308', '#ec4899', '#14b8a6'];
+        for (let i = 0; i < 6; i++) {
+          const t = ((i * 80 + scroll) % 480) / 480;
+          const y = horizonY + Math.pow(t, 1.6) * (H - horizonY);
+          const scale = 0.25 + t * 1.1;
+          const bw = 65 * scale;
+          const bh = 120 * scale;
+
+          ctx.fillStyle = bColors[i % bColors.length];
+          ctx.fillRect(W * 0.2 - i * 18 * scale - bw, y - bh, bw, bh);
+          ctx.fillStyle = bColors[(i + 2) % bColors.length];
+          ctx.fillRect(W * 0.8 + i * 18 * scale, y - bh, bw, bh);
+        }
+
+      } else if (sceneType === 'tropical_ocean') {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#0ea5e9');
+        sky.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
+        sea.addColorStop(0, '#06b6d4');
+        sea.addColorStop(1, '#0369a1');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        [-0.5, 0.48].forEach(ix => {
+          const px = W * 0.5 + (ix - state.planeX * 0.3) * W * 0.55;
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.ellipse(px, horizonY + 18, 95, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#16a34a';
+          ctx.beginPath();
+          ctx.arc(px, horizonY + 12, 42, Math.PI, 0);
+          ctx.fill();
+        });
+
+      } else if (sceneType === 'volcanic_canyon') {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#7f1d1d');
+        sky.addColorStop(1, '#f97316');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        const lava = ctx.createLinearGradient(0, horizonY, 0, H);
+        lava.addColorStop(0, '#dc2626');
+        lava.addColorStop(1, '#450a0a');
+        ctx.fillStyle = lava;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        [-0.42, 0.44].forEach(vx => {
+          const px = W * 0.5 + (vx - state.planeX * 0.3) * W * 0.5;
+          ctx.fillStyle = '#292524';
+          ctx.beginPath();
+          ctx.moveTo(px - 110, horizonY + 24);
+          ctx.lineTo(px - 22, horizonY - 62);
+          ctx.lineTo(px + 22, horizonY - 62);
+          ctx.lineTo(px + 110, horizonY + 24);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(px - 18, horizonY - 64, 36, 6);
+        });
+
+      } else if (sceneType === 'tulip_fields') {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#0284c7');
+        sky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        const stripeColors = ['#ec4899', '#facc15', '#a855f7', '#22c55e', '#f97316', '#ef4444'];
+        const strips = 14;
+        for (let i = -strips; i < strips; i++) {
+          ctx.fillStyle = stripeColors[Math.abs(i) % stripeColors.length];
+          ctx.beginPath();
+          ctx.moveTo(W * 0.5 + i * 28, horizonY);
+          ctx.lineTo(W * 0.5 + (i + 1) * 28, horizonY);
+          ctx.lineTo(W * 0.5 + (i + 1) * 140, H);
+          ctx.lineTo(W * 0.5 + i * 140, H);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+      } else if (sceneType === 'stormy_sea') {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#1e293b');
+        sky.addColorStop(1, '#475569');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
+        sea.addColorStop(0, '#334155');
+        sea.addColorStop(1, '#0f172a');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+      } else if (sceneType === 'rainbow_arch') {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#0284c7');
+        sky.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        const rbColors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6'];
+        rbColors.forEach((col, idx) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(W * 0.52, horizonY + 20, 230 - idx * 8, Math.PI, 0);
+          ctx.stroke();
+        });
+
+        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
+        sea.addColorStop(0, '#06b6d4');
+        sea.addColorStop(1, '#0284c7');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#1e3a8a');
+        sky.addColorStop(0.55, '#f43f5e');
+        sky.addColorStop(1, '#fde047');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
+        sea.addColorStop(0, '#fb7185');
+        sea.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+      }
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 1.5;
+      for (let r = 0; r < 6; r++) {
+        const t = ((r * 80 + scroll) % 480) / 480;
+        const y = horizonY + Math.pow(t, 1.8) * (H - horizonY);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawClouds(horizonY, isDark) {
+      const sorted = [...clouds].sort((a, b) => b.z - a.z);
+      sorted.forEach(c => {
+        const scale = 340 / c.z;
+        const sx = W * 0.5 + (c.x - state.planeX * 0.5) * W * 0.44 * scale;
+        const sy = horizonY - 35 + (c.y - state.planeY * 0.25) * H * 0.3 * scale;
+        const r = c.size * scale;
+        if (r < 3 || sx < -220 || sx > W + 220) return;
+
+        ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.52, 0, Math.PI * 2);
+        ctx.arc(sx - r * 0.4, sy + r * 0.1, r * 0.38, 0, Math.PI * 2);
+        ctx.arc(sx + r * 0.42, sy + r * 0.12, r * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawColoredSkyGates(horizonY) {
+      const zClamped = Math.max(125, state.gateZ);
+      const scale = 420 / zClamped;
+
+      let closestIdx = 0;
+      let minD = 999;
+      LANES.forEach((l, i) => {
+        const d = Math.abs(state.planeX - l.x);
+        if (d < minD) { minD = d; closestIdx = i; }
+      });
+
+      LANES.forEach((lane, idx) => {
+        const gx = W * 0.5 + (lane.x - state.planeX * 0.45) * W * 0.45 * scale;
+        const gy = horizonY + 42 + (0.08 - state.planeY * 0.2) * H * 0.22 * scale;
+        const boxW = Math.min(W * 0.22, 118 * scale);
+        const boxH = Math.min(H * 0.26, 128 * scale);
+        const isAligned = idx === closestIdx;
+
+        ctx.save();
+        ctx.translate(gx, gy);
+
+        ctx.fillStyle = lane.fill;
+        ctx.strokeStyle = isAligned ? '#ffffff' : lane.border;
+        ctx.lineWidth = isAligned ? Math.max(3, 5 * scale) : Math.max(2, 3.5 * scale);
+
+        const rad = Math.max(6, 14 * scale);
+        ctx.beginPath();
+        ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, rad);
+        ctx.fill();
+        ctx.stroke();
+
+        if (scale > 0.36) {
+          const pillW = boxW * 0.72;
+          const pillH = Math.max(12, 20 * scale);
+          ctx.fillStyle = lane.badge;
+          ctx.beginPath();
+          ctx.roundRect(-pillW / 2, -boxH * 0.38, pillW, pillH, 6);
+          ctx.fill();
+
+          ctx.fillStyle = lane.name === 'YELLOW' ? '#0f172a' : '#ffffff';
+          ctx.font = `800 ${Math.max(8, Math.round(11 * scale))}px "Plus Jakarta Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lane.name, 0, -boxH * 0.38 + pillH / 2);
+        }
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `700 ${Math.max(14, Math.round(42 * scale))}px Fredoka, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', 0, 4 * scale);
+
+        if (scale > 0.42) {
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.font = `800 ${Math.max(7, Math.round(10 * scale))}px "Plus Jakarta Sans", sans-serif`;
+          ctx.fillText('LANE', 0, boxH * 0.34);
+        }
+
+        ctx.restore();
+      });
+    }
+
+    function drawStylizedPropellerPlane() {
+      const px = W * 0.5 + state.planeX * (W * 0.34);
+      const py = H * 0.65 + state.planeY * (H * 0.18) + Math.sin(performance.now() * 0.006) * 5;
+      const pScale = Math.min(1.15, Math.max(0.75, W / 960));
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(pScale, pScale);
+      ctx.rotate(state.bankAngle);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, 56, 68, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-102, -8, 204, 22, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-98, -6, 16, 18);
+      ctx.fillRect(82, -6, 16, 18);
+
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.roundRect(-36, -22, 72, 11, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-4, -10);
+      ctx.lineTo(0, -38);
+      ctx.lineTo(4, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(0, -8, 9, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const propW = 36 * Math.abs(Math.cos(state.propAngle));
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-propW, 28);
+      ctx.lineTo(propW, 28);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    let lastFrameTime = performance.now();
+    function renderLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      updatePhysics(dt);
+
+      const currentQ = QUESTIONS[state.qIndex] || QUESTIONS[0];
+      const horizonY = H * 0.45;
+
+      drawEnvironment(currentQ.scene, horizonY);
+      drawClouds(horizonY, currentQ.scene === 'starry_night' || currentQ.scene === 'stormy_sea');
+
+      if (currentQ.scene === 'stormy_sea') {
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.lineWidth = 1.5;
+        raindrops.forEach(r => {
+          ctx.beginPath();
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - 4, r.y + r.len);
+          ctx.stroke();
+        });
+      }
+
+      if (state.phase === 'flying') {
+        drawColoredSkyGates(horizonY);
+      }
+
+      drawStylizedPropellerPlane();
+
+      if (state.flashAlpha > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${state.flashAlpha})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    window.onload = function () {
+      lastFrameTime = performance.now();
+      requestAnimationFrame(renderLoop);
+    };
+  </script>
+</body>
+</html>
