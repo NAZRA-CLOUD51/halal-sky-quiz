@@ -3,17 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HALAL SKY QUIZ: AUDIT FLIGHT — MPPHM 2020</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <title>HALAL SKY QUIZ: AUDIT FLIGHT</title>
   <style>
+    :root {
+      --bg-dark: #060d1f;
+      --panel-bg: rgba(8, 18, 42, 0.84);
+      --panel-border: rgba(125, 211, 252, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #facc15;
+    }
+
     * {
       box-sizing: border-box;
       user-select: none;
       -webkit-user-select: none;
-      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
@@ -22,1441 +31,2168 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0b1b3a;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      touch-action: none;
-    }
-
-    .font-display {
-      font-family: 'Fredoka', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     }
 
     #gameCanvas {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       display: block;
       z-index: 1;
     }
 
-    /* Royal blue HUD panels */
-    .royal-hud {
-      background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
-      border: 2.5px solid rgba(147, 197, 253, 0.7);
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.25);
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 18px;
     }
 
-    /* Bottom-left glowing virtual analog joystick */
-    #joystickBase {
-      width: 126px;
-      height: 126px;
-      border-radius: 9999px;
-      background: radial-gradient(circle, rgba(191, 219, 254, 0.24) 0%, rgba(30, 58, 138, 0.52) 78%);
-      border: 3px solid rgba(255, 255, 255, 0.78);
-      box-shadow: 0 0 22px rgba(96, 165, 250, 0.55), 0 8px 24px rgba(15, 23, 42, 0.4), inset 0 0 18px rgba(147, 197, 253, 0.35);
-      position: relative;
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 8px 13px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      min-width: 88px;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 2px;
+      line-height: 1.15;
+    }
+
+    .hud-value.accent { color: var(--accent-2); }
+    .hud-value.good { color: #4ade80; }
+    .hud-value.warn { color: #fde047; }
+    .hud-value.purple { color: #c4b5fd; }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+    }
+
+    .hud-btn:hover {
+      border-color: var(--accent);
+      background: rgba(14, 34, 72, 0.92);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.97);
+    }
+
+    .env-banner {
+      align-self: center;
+      background: rgba(8, 18, 42, 0.76);
+      border: 1px solid rgba(186, 230, 253, 0.25);
+      backdrop-filter: blur(8px);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #e0f2fe;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      text-align: center;
+    }
+
+    /* Bottom-Left Glowing Analog Joystick */
+    #joystickZone {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      width: 152px;
+      height: 152px;
+      z-index: 20;
+      pointer-events: auto;
       touch-action: none;
-      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    #joystickThumb {
-      width: 52px;
-      height: 52px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 35% 30%, #fde68a 0%, #f59e0b 65%, #d97706 100%);
-      border: 3px solid #ffffff;
-      box-shadow: 0 0 14px rgba(251, 191, 36, 0.7), 0 6px 14px rgba(15, 23, 42, 0.45);
+    .joystick-base {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.22), rgba(7, 16, 38, 0.86) 72%);
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      box-shadow:
+        0 0 24px rgba(56, 189, 248, 0.34),
+        inset 0 0 24px rgba(34, 211, 238, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .joystick-ring {
       position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 1px dashed rgba(125, 211, 252, 0.35);
       pointer-events: none;
     }
 
-    /* Quiz overlay and answer cards */
-    .quiz-overlay {
-      background: rgba(15, 23, 42, 0.6);
+    .joystick-stick {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #bae6fd, #38bdf8 48%, #0284c7 100%);
+      border: 2px solid #e0f2fe;
+      box-shadow:
+        0 0 22px rgba(56, 189, 248, 0.85),
+        0 6px 16px rgba(0, 0, 0, 0.45);
+      transform: translate(0px, 0px);
+      transition: transform 0.06s linear, box-shadow 0.15s ease;
+      pointer-events: none;
+    }
+
+    .joystick-stick.active {
+      transition: none;
+      box-shadow:
+        0 0 30px rgba(34, 211, 238, 1),
+        0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .joystick-caption {
+      position: fixed;
+      left: 24px;
+      bottom: 180px;
+      z-index: 15;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: rgba(224, 242, 254, 0.82);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .control-hint-right {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(8, 18, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      text-align: right;
+      line-height: 1.45;
     }
 
-    .answer-btn {
-      background: #ffffff;
-      border: 3px solid #e2e8f0;
-      box-shadow: 0 6px 0 #cbd5e1, 0 10px 20px rgba(15, 23, 42, 0.15);
-      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.12s ease;
-    }
-    .answer-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      border-color: #60a5fa;
-      box-shadow: 0 8px 0 #93c5fd, 0 14px 24px rgba(37, 99, 235, 0.2);
-    }
-    .answer-btn:active:not(:disabled) {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #cbd5e1;
+    /* Overlays & Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 8, 20, 0.74);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
     }
 
-    .answer-correct {
-      background: #22c55e !important;
-      border-color: #15803d !important;
-      color: #ffffff !important;
-      box-shadow: 0 6px 0 #15803d, 0 14px 28px rgba(34, 197, 94, 0.45) !important;
+    .overlay.hidden {
+      display: none;
     }
 
-    .answer-wrong {
-      background: #ef4444 !important;
-      border-color: #b91c1c !important;
-      color: #ffffff !important;
-      box-shadow: 0 6px 0 #b91c1c, 0 14px 28px rgba(239, 68, 68, 0.4) !important;
+    .card {
+      width: 100%;
+      max-width: 760px;
+      background: linear-gradient(165deg, rgba(11, 24, 54, 0.97), rgba(6, 13, 30, 0.98));
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      max-height: 92vh;
+      overflow-y: auto;
     }
 
-    .btn-orange-3d {
-      background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
-      border: 2.5px solid #fed7aa;
-      box-shadow: 0 5px 0 #9a3412, 0 12px 24px rgba(234, 88, 12, 0.4);
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
-    }
-    .btn-orange-3d:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #9a3412;
-    }
-
-    .btn-blue-3d {
-      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
-      border: 2.5px solid #bfdbfe;
-      box-shadow: 0 5px 0 #1e3a8a, 0 12px 24px rgba(29, 78, 216, 0.4);
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
-    }
-    .btn-blue-3d:active {
-      transform: translateY(3px);
-      box-shadow: 0 2px 0 #1e3a8a;
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.9) translateY(14px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .animate-pop {
-      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    h1 {
+      margin: 10px 0 6px;
+      font-size: clamp(22px, 3.8vw, 32px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff, #7dd3fc, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
+    .subtitle {
+      margin: 0 0 14px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      line-height: 1.5;
     }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(147, 197, 253, 0.6);
-      border-radius: 9999px;
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #93c5fd;
+      margin: 14px 0 8px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .mode-option, .diff-option {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 31, 66, 0.68);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+      color: #f8fafc;
+    }
+
+    .mode-option:hover, .diff-option:hover {
+      border-color: rgba(125, 211, 252, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .mode-option.selected, .diff-option.selected {
+      border-color: #38bdf8;
+      background: rgba(14, 116, 144, 0.36);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .opt-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .opt-tag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      text-transform: uppercase;
+    }
+
+    .opt-desc {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 4px;
+      line-height: 1.38;
+    }
+
+    .career-banner-box {
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: rgba(12, 26, 56, 0.88);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .career-bar-bg {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .career-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.25s ease;
+    }
+
+    .team-setup-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(12, 26, 56, 0.9);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      display: none;
+    }
+
+    .team-setup-box.show {
+      display: block;
+    }
+
+    .team-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(6, 13, 31, 0.9);
+      color: #f8fafc;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .legend-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .gate-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      margin-top: 16px;
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #0284c7, #06b6d4, #10b981);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(14, 165, 233, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    /* Quiz Modal */
+    .quiz-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-progress {
+      font-size: 12px;
+      font-weight: 800;
+      color: #7dd3fc;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .active-auditor-tag {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.2);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      color: #ddd6fe;
+    }
+
+    .timer-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 13px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+
+    .timer-pill.urgent {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(248, 113, 113, 0.8);
+      color: #fecaca;
+      animation: pulseTimer 0.65s infinite alternate;
+    }
+
+    @keyframes pulseTimer {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .timer-bar-wrap {
+      width: 100%;
+      height: 7px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8, #4ade80);
+      transition: width 0.1s linear;
+    }
+
+    .question-text {
+      font-size: clamp(16px, 2.4vw, 20px);
+      font-weight: 800;
+      line-height: 1.38;
+      color: #ffffff;
+      margin: 0 0 14px;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
+    .choice-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 29, 58, 0.82);
+      color: #f8fafc;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: rgba(23, 47, 92, 0.94);
+      transform: translateX(3px);
+    }
+
+    .choice-btn:disabled {
+      cursor: default;
+    }
+
+    .choice-key {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      flex-shrink: 0;
+      color: #061024;
+    }
+
+    .choice-btn.correct {
+      border-color: #22c55e;
+      background: rgba(21, 128, 61, 0.34);
+    }
+
+    .choice-btn.wrong {
+      border-color: #ef4444;
+      background: rgba(185, 28, 28, 0.34);
+    }
+
+    .feedback-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(10, 22, 46, 0.92);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-status {
+      font-size: 14px;
+      font-weight: 900;
+      margin-bottom: 5px;
+    }
+
+    .feedback-note {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .btn-next {
+      margin-top: 10px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 12px;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 800;
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-next:hover {
+      background: #0369a1;
+    }
+
+    /* Scorecard */
+    .score-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+      margin: 12px 0;
+    }
+
+    .stat-box {
+      background: rgba(15, 28, 56, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 19px;
+      font-weight: 900;
+      color: #38bdf8;
+    }
+
+    .stat-lbl {
+      font-size: 10.5px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 3px;
+      font-weight: 700;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .roster-card {
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(15, 27, 54, 0.88);
+      border: 1px solid rgba(167, 139, 250, 0.25);
+      font-size: 12px;
+    }
+
+    .review-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .review-item {
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(13, 25, 50, 0.82);
+      border-left: 4px solid #38bdf8;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .review-item.ok { border-left-color: #22c55e; }
+    .review-item.bad { border-left-color: #ef4444; }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .action-row .btn-primary {
+      margin-top: 0;
+      flex: 1;
+      min-width: 170px;
+    }
+
+    .btn-secondary {
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      background: rgba(15, 31, 66, 0.85);
+      color: #e0f2fe;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(23, 47, 92, 0.95);
+    }
+
+    @media (max-width: 720px) {
+      .mode-grid, .diff-grid, .team-fields { grid-template-columns: 1fr; }
+      .legend-row { grid-template-columns: repeat(2, 1fr); }
+      .score-summary { grid-template-columns: repeat(2, 1fr); }
+      .control-hint-right { display: none; }
+      #joystickZone {
+        left: 16px;
+        bottom: 16px;
+        width: 136px;
+        height: 136px;
+      }
+      .joystick-base {
+        width: 124px;
+        height: 124px;
+      }
+      .joystick-stick {
+        width: 52px;
+        height: 52px;
+      }
+      .joystick-caption {
+        left: 16px;
+        bottom: 158px;
+      }
     }
   </style>
 </head>
 <body>
-
-  <!-- 3D Perspective Flight Canvas -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- Top Flight HUD -->
-  <header id="flightHud" class="hidden fixed top-0 inset-x-0 z-20 p-3 sm:p-4 pointer-events-none">
-    <div class="max-w-7xl mx-auto flex items-start justify-between gap-2">
-      <div class="pointer-events-auto flex items-center gap-2">
-        <div class="bg-slate-900/75 backdrop-blur-md border border-white/25 text-white px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="hudPlayerLabel" class="text-xs sm:text-sm font-bold tracking-wide">• Player 1</span>
+  <!-- Live Flight HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label" id="hudScoreLabel">Score</span>
+          <span class="hud-value accent" id="hudScore">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Question</span>
+          <span class="hud-value" id="hudQuestion">0 / 8</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Streak</span>
+          <span class="hud-value good" id="hudStreak">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Career Rank</span>
+          <span class="hud-value purple" id="hudCareerRank">Cadet</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Sector</span>
+          <span class="hud-value warn" id="hudEnvShort">1/8</span>
         </div>
       </div>
 
-      <div class="royal-hud rounded-2xl px-5 py-2 sm:px-8 sm:py-2.5 text-center text-white pointer-events-auto">
-        <h2 class="font-display text-lg sm:text-2xl font-bold tracking-wide leading-none drop-shadow">
-          CHOOSE A LANE!
-        </h2>
-        <p id="hudSubBanner" class="text-[11px] sm:text-xs font-semibold text-blue-100 mt-1">
-          Question 1 of 8 • Steer joystick into a gate
-        </p>
-      </div>
-
-      <div class="pointer-events-auto flex items-center gap-2">
-        <div class="hidden sm:flex items-center gap-2 bg-slate-900/75 backdrop-blur-md border border-white/25 px-3.5 py-1.5 rounded-full text-white shadow-lg">
-          <span id="hudDiffBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950">
-            EASY
-          </span>
-          <span id="hudScoreText" class="text-xs sm:text-sm font-extrabold text-amber-300">
-            0 PTS
-          </span>
-        </div>
-
-        <button onclick="toggleAudio()" id="muteBtn" class="bg-slate-900/75 hover:bg-slate-800 backdrop-blur-md border border-white/25 text-white p-2 rounded-full shadow-lg cursor-pointer transition" title="Toggle Sound">
-          <svg id="iconAudioOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-          </svg>
-          <svg id="iconAudioOff" class="w-5 h-5 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-          </svg>
-        </button>
+      <div class="hud-group">
+        <button class="hud-btn" id="btnModeMenu" title="Change Career Mode">🧭 Mode</button>
+        <button class="hud-btn" id="btnSound" title="Toggle Sound">🔊 Sound: ON</button>
+        <button class="hud-btn" id="btnRestartHud" title="Restart Flight">↻ Restart</button>
       </div>
     </div>
-  </header>
 
-  <!-- Bottom-Left Glowing Virtual Analog Joystick -->
-  <div id="joystickContainer" class="hidden fixed bottom-5 left-5 sm:bottom-8 sm:left-8 z-20 flex flex-col items-center gap-1.5">
-    <div id="joystickBase">
-      <div id="joystickThumb"></div>
-    </div>
-    <span class="text-[10px] font-extrabold uppercase tracking-wider text-white bg-slate-900/65 px-2.5 py-0.5 rounded-full border border-white/20">
-      Drag / WASD
-    </span>
+    <div class="env-banner" id="envBanner">Sector 1/8 • Sunrise Coastal Runway</div>
   </div>
 
-  <!-- Bottom-Right Quick Gate Helper Buttons -->
-  <div id="quickGateBar" class="hidden fixed bottom-5 right-5 sm:bottom-8 sm:right-8 z-20 flex flex-col items-end gap-1.5">
-    <div class="flex items-center gap-1.5 bg-slate-900/70 backdrop-blur-md p-1.5 rounded-2xl border border-white/20 shadow-xl">
-      <button onclick="steerToGate(0)" class="px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold cursor-pointer transition">RED</button>
-      <button onclick="steerToGate(1)" class="px-2.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold cursor-pointer transition">BLUE</button>
-      <button onclick="steerToGate(2)" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer transition">YELLOW</button>
-      <button onclick="steerToGate(3)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold cursor-pointer transition">GREEN</button>
+  <!-- Bottom-Left Glowing Analog Joystick -->
+  <div class="joystick-caption">FLIGHT STICK (DRAG / WASD / ARROWS)</div>
+  <div id="joystickZone">
+    <div class="joystick-base" id="joystickBase">
+      <div class="joystick-ring"></div>
+      <div class="joystick-stick" id="joystickStick"></div>
     </div>
-    <span class="text-[10px] font-bold text-white/85 bg-slate-900/65 px-2.5 py-0.5 rounded-full">
-      Steer or Tap Lane
-    </span>
   </div>
 
-  <!-- Start / Mission Launcher Screen -->
-  <section id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-sm overflow-y-auto">
-    <div class="royal-hud max-w-2xl w-full rounded-3xl p-6 sm:p-8 text-white text-center animate-pop my-auto">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 border border-white/30 text-amber-300 text-xs font-extrabold tracking-wider mb-3">
-        <span>✈️ 3D SKY QUIZ • STEER INTO RED, BLUE, YELLOW OR GREEN GATES</span>
-      </div>
+  <div class="control-hint-right">
+    <strong>Fly Through Colored Sky Gates</strong><br />
+    Drag bottom-left stick or use <strong>WASD / Arrow Keys</strong><br />
+    <strong>Space</strong>: Boost • <strong>1–4 / A–D</strong>: Answer in Quiz
+  </div>
 
-      <h1 class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white drop-shadow-md mb-2">
-        HALAL SKY QUIZ: AUDIT FLIGHT
-      </h1>
-      <p class="text-xs sm:text-sm font-bold text-blue-100 max-w-xl mx-auto mb-5 leading-relaxed">
-        HALAL AUDITING ANALYSIS ON SANITATION REQUIREMENTS UNDER THE MANUAL PROCEDURE FOR MALAYSIA HALAL CERTIFICATION (DOMESTIC) 2020 (AMENDMENT)
+  <!-- Start / Career Mode Selection Modal -->
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <span class="badge">MPPHM (Domestic) 2020 (Amendment) • Solo &amp; Team Career Flight</span>
+      <h1>HALAL SKY QUIZ: AUDIT FLIGHT</h1>
+      <p class="subtitle">
+        Fly through 3D sky gates across <strong>8 sectors</strong> and answer <strong>8 sanitation &amp; halal audit questions</strong> under a <strong>15-second</strong> timer with <strong>randomly shuffled A, B, C, and D choices</strong>.
       </p>
 
-      <div class="bg-slate-950/45 border border-white/20 rounded-2xl p-4 sm:p-5 mb-5 text-left space-y-4">
-        <div>
-          <label for="playerNameInput" class="block text-xs font-extrabold uppercase tracking-wider text-blue-200 mb-1.5">
-            Player / Group Name
-          </label>
-          <input
-            id="playerNameInput"
-            type="text"
-            maxlength="24"
-            placeholder="e.g., Group 1 - Halal Auditors"
-            class="w-full px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-sm sm:text-base focus:outline-none focus:ring-4 focus:ring-amber-400"
-          />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <span class="block text-xs font-extrabold uppercase tracking-wider text-blue-200 mb-1.5">
-              Play Mode
-            </span>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="modeSoloBtn" onclick="setPlayMode('Solo')" class="py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-amber-400 text-slate-950 border-2 border-white cursor-pointer transition">
-                👤 SOLO MODE
-              </button>
-              <button type="button" id="modeGroupBtn" onclick="setPlayMode('Group')" class="py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white/15 text-white border-2 border-white/25 cursor-pointer transition">
-                👥 GROUP MODE
-              </button>
-            </div>
+      <div class="section-title">1. Choose Career Mode</div>
+      <div class="mode-grid" id="modeGrid">
+        <div class="mode-option selected" data-mode="solo">
+          <div class="opt-title">
+            <span>Solo Career Mode</span>
+            <span class="opt-tag">Personal XP</span>
           </div>
+          <div class="opt-desc">Build your individual audit career XP, unlock personal ranks, and chase high accuracy.</div>
+        </div>
+        <div class="mode-option" data-mode="team">
+          <div class="opt-title">
+            <span>Team Career Mode</span>
+            <span class="opt-tag">Squad Pool</span>
+          </div>
+          <div class="opt-desc">Fly as an audit squad, pool points into a shared team career rank, and rotate auditors per question.</div>
+        </div>
+      </div>
 
-          <div>
-            <span class="block text-xs font-extrabold uppercase tracking-wider text-blue-200 mb-1.5">
-              Audio &amp; Music
-            </span>
-            <button type="button" id="startAudioBtn" onclick="toggleAudio()" class="w-full py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-emerald-500 text-slate-950 border-2 border-emerald-200 cursor-pointer transition">
-              🔊 SOUND &amp; MUSIC: ON
-            </button>
+      <!-- Solo Career Progress Banner -->
+      <div class="career-banner-box" id="soloCareerBanner">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong id="soloRankTitle">Solo Rank: Junior Audit Cadet</strong>
+          <span id="soloXpSummary" style="color:#7dd3fc;font-weight:800;">0 XP • 0 Missions</span>
+        </div>
+        <div class="career-bar-bg">
+          <div class="career-bar-fill" id="soloXpBar"></div>
+        </div>
+      </div>
+
+      <!-- Team Career Setup Box -->
+      <div class="team-setup-box" id="teamSetupBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="color:#ddd6fe;">Team Career Configuration</strong>
+          <span id="teamRankSummary" style="color:#c4b5fd;font-weight:800;font-size:12px;">Team Rank: Field Squad</span>
+        </div>
+        <div class="team-fields">
+          <div class="field-group">
+            <label for="teamNameInput">Audit Team Name</label>
+            <input type="text" id="teamNameInput" class="field-input" value="Halal Sky Squad" maxlength="28" />
+          </div>
+          <div class="field-group">
+            <label for="teamMembersInput">Squad Members (Comma Separated, 2–6)</label>
+            <input type="text" id="teamMembersInput" class="field-input" value="Aiman, Nurul, Faris, Hana" maxlength="90" />
           </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-3 gap-2 mb-6 text-center">
-        <div class="bg-emerald-500/25 border border-emerald-300/40 rounded-xl p-2.5">
-          <span class="block text-xs font-extrabold text-emerald-300">LEVEL 1: EASY</span>
-          <span class="text-[11px] text-white/90">Questions 1–3</span>
+      <div class="section-title">2. Select Flight Difficulty</div>
+      <div class="diff-grid" id="diffGrid">
+        <div class="diff-option selected" data-diff="easy">
+          <div class="opt-title"><span>Easy • Cadet</span></div>
+          <div class="opt-desc">Gentle speed, relaxed steering, 1.0x score multiplier.</div>
         </div>
-        <div class="bg-amber-500/25 border border-amber-300/40 rounded-xl p-2.5">
-          <span class="block text-xs font-extrabold text-amber-300">LEVEL 2: MEDIUM</span>
-          <span class="text-[11px] text-white/90">Questions 4–6</span>
+        <div class="diff-option" data-diff="medium">
+          <div class="opt-title"><span>Medium • Inspector</span></div>
+          <div class="opt-desc">Brisker speed, sharper control, 1.25x score multiplier.</div>
         </div>
-        <div class="bg-rose-500/25 border border-rose-300/40 rounded-xl p-2.5">
-          <span class="block text-xs font-extrabold text-rose-300">LEVEL 3: HARD</span>
-          <span class="text-[11px] text-white/90">Questions 7–8</span>
+        <div class="diff-option" data-diff="hard">
+          <div class="opt-title"><span>Hard • Chief Auditor</span></div>
+          <div class="opt-desc">High-speed approach, nimble steering, 1.5x score multiplier.</div>
         </div>
       </div>
 
-      <button onclick="startGame()" class="btn-orange-3d w-full font-display text-xl sm:text-2xl font-bold text-white py-4 rounded-2xl cursor-pointer tracking-wide">
-        🚀 START FLIGHT (8 QUESTIONS)
-      </button>
+      <div class="section-title">3. Sky Gates (Randomly Shuffled A–D Choices)</div>
+      <div class="legend-row">
+        <div class="gate-chip"><span class="dot" style="background:#ef4444;box-shadow:0 0 10px #ef4444;"></span>RED Gate</div>
+        <div class="gate-chip"><span class="dot" style="background:#3b82f6;box-shadow:0 0 10px #3b82f6;"></span>BLUE Gate</div>
+        <div class="gate-chip"><span class="dot" style="background:#eab308;box-shadow:0 0 10px #eab308;"></span>YELLOW Gate</div>
+        <div class="gate-chip"><span class="dot" style="background:#22c55e;box-shadow:0 0 10px #22c55e;"></span>GREEN Gate</div>
+      </div>
+
+      <button class="btn-primary" id="btnStartFlight">Launch Audit Career Flight</button>
     </div>
-  </section>
+  </div>
 
-  <!-- Timed 2x2 Quiz Modal Card -->
-  <div id="quizModal" class="hidden fixed inset-0 z-40 quiz-overlay flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-    <div class="bg-slate-100/95 border-4 border-white max-w-4xl w-full rounded-3xl p-4 sm:p-6 shadow-2xl animate-pop my-auto">
-      <div class="royal-hud rounded-2xl p-4 sm:p-5 text-white mb-4">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-          <span id="modalMetaPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs sm:text-sm font-extrabold tracking-wide">
-            EASY • GREEN LANE • Question 1/8
-          </span>
-
-          <div class="flex items-center gap-1.5 bg-slate-950/50 border border-white/25 px-3 py-1 rounded-full">
-            <span class="text-amber-300 text-xs sm:text-sm">⏱️</span>
-            <span id="modalTimerText" class="font-display text-sm sm:text-base font-bold text-white">15s</span>
-          </div>
-        </div>
-
-        <div class="w-full h-1.5 bg-slate-950/50 rounded-full overflow-hidden mb-3">
-          <div id="modalTimerBar" class="h-full bg-amber-400 transition-all duration-200" style="width: 100%;"></div>
-        </div>
-
-        <h3 id="modalQuestionText" class="font-display text-lg sm:text-2xl font-bold text-center leading-snug">
-          Question text goes here...
-        </h3>
-
-        <div id="modalResultBanner" class="hidden mt-3 py-1.5 px-4 rounded-xl text-center font-extrabold text-sm sm:text-base tracking-wide">
-          ✓ CORRECT +100
-        </div>
+  <!-- Quiz Modal -->
+  <div class="overlay hidden" id="quizOverlay">
+    <div class="card">
+      <div class="quiz-top">
+        <span class="quiz-progress" id="quizProgress">Audit Check 1 of 8 • Gate Passed</span>
+        <span class="active-auditor-tag" id="activeAuditorTag">Solo Auditor</span>
+        <span class="timer-pill" id="quizTimerText">15.0s</span>
       </div>
-
-      <div id="modalOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"></div>
-
-      <div id="modalAuditNoteBox" class="hidden mt-4 bg-blue-50 border-2 border-blue-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <span class="block text-[11px] font-extrabold uppercase tracking-wider text-blue-700 mb-0.5">
-            📋 Halal Audit Note (MPPHM 2020)
-          </span>
-          <p id="modalAuditNoteText" class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
-            Audit note...
-          </p>
-        </div>
-
-        <button id="nextFlightBtn" onclick="continueNextFlight()" class="btn-blue-3d shrink-0 w-full sm:w-auto px-5 py-3 rounded-xl text-white font-display text-sm sm:text-base font-bold cursor-pointer">
-          NEXT FLIGHT →
-        </button>
+      <div class="timer-bar-wrap">
+        <div class="timer-bar" id="quizTimerBar"></div>
+      </div>
+      <p class="question-text" id="quizQuestion"></p>
+      <div class="choices-grid" id="quizChoices"></div>
+      <div class="feedback-box" id="feedbackBox">
+        <div class="feedback-status" id="feedbackStatus"></div>
+        <div class="feedback-note" id="feedbackNote"></div>
+        <button class="btn-next" id="btnContinueFlight">Resume Flight</button>
       </div>
     </div>
   </div>
 
-  <!-- Victory Scorecard Screen -->
-  <section id="victoryScreen" class="hidden fixed inset-0 z-50 quiz-overlay flex items-center justify-center p-4 overflow-y-auto">
-    <div class="royal-hud max-w-xl w-full rounded-3xl p-6 sm:p-8 text-white text-center animate-pop my-auto">
-      <div id="victoryStars" class="flex items-center justify-center gap-2 text-4xl sm:text-5xl mb-2 drop-shadow-lg">
-        <span>⭐</span><span>⭐</span><span>⭐</span>
+  <!-- Victory / Scorecard Modal -->
+  <div class="overlay hidden" id="endOverlay">
+    <div class="card">
+      <span class="badge" id="endBadge">Career Mission Complete • All 8 Sectors Cleared</span>
+      <h1 id="endTitle">CAREER MISSION SCORECARD</h1>
+      <p class="subtitle" id="endRankSubtitle"></p>
+
+      <div class="score-summary">
+        <div class="stat-box">
+          <div class="stat-num" id="finalScore">0</div>
+          <div class="stat-lbl" id="finalScoreLabel">Mission Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="finalAccuracy">0/8</div>
+          <div class="stat-lbl">Audit Accuracy</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="finalBestStreak">0</div>
+          <div class="stat-lbl">Best Streak</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="finalCareerRank" style="font-size:15px;">Cadet</div>
+          <div class="stat-lbl">Career Rank</div>
+        </div>
       </div>
 
-      <div id="victoryPercent" class="font-display text-6xl sm:text-7xl font-bold text-white leading-none my-1 drop-shadow">
-        100
+      <div id="teamRosterSection" style="display:none;">
+        <div class="section-title">Squad Member Contributions</div>
+        <div class="roster-grid" id="rosterGrid"></div>
       </div>
 
-      <p id="victorySummaryLine" class="text-sm sm:text-base font-bold text-blue-100 mt-2 mb-5">
-        Player 1: Correct 8/8 • Score 800
-      </p>
+      <div class="section-title">Halal Audit Review Log</div>
+      <div class="review-list" id="reviewList"></div>
 
-      <div class="mb-5">
-        <button onclick="toggleAuditReview()" class="text-xs font-extrabold uppercase tracking-wider px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-amber-300 cursor-pointer transition">
-          📋 Audit Review Summary (Click to View)
-        </button>
-        <div id="auditReviewDrawer" class="hidden mt-3 text-left bg-slate-950/60 border border-white/20 rounded-2xl p-3.5 max-h-48 overflow-y-auto custom-scroll space-y-2.5"></div>
+      <div class="action-row">
+        <button class="btn-primary" id="btnPlayAgain">Fly Next Career Mission</button>
+        <button class="btn-secondary" id="btnChangeModeEnd">Switch Mode</button>
+        <button class="btn-secondary" id="btnCopyResult">Copy Result</button>
       </div>
-
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-        <button onclick="copyGameResult()" class="btn-blue-3d w-full sm:w-auto px-6 py-3.5 rounded-2xl font-display text-base sm:text-lg font-bold text-white cursor-pointer">
-          📋 COPY RESULT
-        </button>
-        <button onclick="restartSamePlayer()" class="btn-orange-3d w-full sm:w-auto px-7 py-3.5 rounded-2xl font-display text-base sm:text-lg font-bold text-white cursor-pointer">
-          🔄 PLAY AGAIN
-        </button>
-      </div>
-
-      <p id="copyToast" class="hidden mt-3 text-xs font-extrabold text-emerald-300">
-        ✓ Score summary copied to clipboard!
-      </p>
     </div>
-  </section>
+  </div>
 
   <script>
     // =========================================================================
-    // 1. 8 SANITATION AUDIT QUESTIONS & 8 DISTINCT 3D FLIGHT SCENERIES
+    // 1. 8 MPPHM (DOMESTIC) 2020 (AMENDMENT) SANITATION AUDIT QUESTIONS
     // =========================================================================
-    const QUESTIONS = [
+    const AUDIT_QUESTIONS = [
       {
         id: 1,
-        level: 'EASY',
-        scene: 'starry_night',
-        question: 'Under MPPHM (Domestic) 2020 (Amendment), what is mandatory for food handlers before entering the halal processing area?',
-        options: [
-          'Wearing clean protective attire, head covers, and sanitizing hands',
-          'Wearing personal street shoes and decorative jewelry',
-          'Applying strong scented perfume to mask odors',
-          'Sharing single-use cloth towels among staff'
+        question: "Under MPPHM (Domestic) 2020 (Amendment) sanitation principles, why must raw meat/poultry and ready-to-eat halal foods be strictly separated during storage and prep?",
+        correct: "To prevent cross-contamination and protect halal integrity from contact with non-halal or hazardous pathogens",
+        distractors: [
+          "To reduce chiller electricity consumption during off-peak hours",
+          "Because frozen halal items must be thawed on top of cooked food",
+          "Only to make inventory counting faster for weekly stocktakes"
         ],
-        correct: 0,
-        note: 'Personal hygiene rules under MPPHM 2020 require proper protective attire, hair restraints, and hand sanitization before entering production areas to prevent cross-contamination.'
+        note: "Halal Audit Note: Strict segregation prevents biological cross-contamination and eliminates any risk of najis or prohibited substance contact."
       },
       {
         id: 2,
-        level: 'EASY',
-        scene: 'city_skyline',
-        question: 'Which type of handwashing tap is required in halal food processing premises under MPPHM 2020 sanitation standards?',
-        options: [
-          'Standard manual twist taps',
-          'Non-hand-operated taps (sensor, knee, or foot-pedal operated)',
-          'Garden hose nozzles without soap dispensers',
-          'Shared water basins without running water'
+        question: "Which handwashing practice is essential for food handlers before entering a halal food preparation zone?",
+        correct: "Washing thoroughly with soap and clean running water, then drying hygienically before donning gloves or starting work",
+        distractors: [
+          "Wiping hands quickly on a clean apron without soap or water",
+          "Rinsing only fingertips in a shared standing basin of water",
+          "Applying scented hand lotion before touching ready-to-eat items"
         ],
-        correct: 1,
-        note: 'Non-hand-operated taps help prevent re-contamination of washed hands during food processing operations.'
+        note: "Halal Audit Note: Proper hand hygiene with clean running water and soap removes transient microbes and soil prior to food handling."
       },
       {
         id: 3,
-        level: 'EASY',
-        scene: 'tropical_ocean',
-        question: 'What is the ruling regarding pets or stray animals within a certified halal premise under MPPHM (Domestic) 2020?',
-        options: [
-          'Allowed in storage areas if kept in cages',
-          'Strictly prohibited from entering the premise compound and production zones',
-          'Permitted outside office hours only',
-          'Allowed if vaccinated by a local veterinarian'
+        question: "What is the best audit practice for cleaning and sanitizing food-contact surfaces and utensils used for halal food?",
+        correct: "Clean first to remove food soil, sanitize with an approved food-safe sanitizer, and ensure equipment is free from prohibited/najis residues",
+        distractors: [
+          "Spray sanitizer directly over thick grease without pre-cleaning",
+          "Use the same unwashed cloth across raw waste bins and prep tables",
+          "Rinse utensils only once a week if the kitchen looks tidy"
         ],
-        correct: 1,
-        note: 'Premises must be kept free from pets, pests, and stray animals (especially dogs and cats) to uphold Halalan Toyyiban hygiene and purity.'
+        note: "Halal Audit Note: Effective sanitation requires soil removal plus sanitization, while utensils must never share contact with najis or non-halal sources."
       },
       {
         id: 4,
-        level: 'MEDIUM',
-        scene: 'volcanic_canyon',
-        question: 'If equipment or utensils in a processing line come into contact with Najis Mughallazah, what sanitation procedure is mandated before certification?',
-        options: [
-          'Rinsing three times with hot chlorinated water',
-          'Performing Sertu (7 washes: once with soil/clay water and 6 times with clean mutlaq water)',
-          'Wiping with 70% isopropyl alcohol wipes',
-          'Steam sterilization for 30 minutes only'
+        question: "How should temperature control be managed for perishable halal ingredients and chilled/frozen foods during an audit?",
+        correct: "Maintain chillers at safe cold temperatures (typically 0°C–4°C) and freezers frozen (≤ -18°C), verified with regular temperature logs",
+        distractors: [
+          "Keep chilled meat at room temperature (25°C–30°C) to preserve texture",
+          "Turn off chillers overnight whenever no deliveries arrive",
+          "Estimate food safety visually without checking thermometer readings"
         ],
-        correct: 1,
-        note: 'MPPHM 2020 requires verified Sertu cleansing (1 soil-water wash + 6 clean mutlaq water washes) when Najis Mughallazah contamination occurs.'
+        note: "Halal Audit Note: Keeping perishable food out of the temperature danger zone slows bacterial growth and preserves wholesome (halalan tayyiban) quality."
       },
       {
         id: 5,
-        level: 'MEDIUM',
-        scene: 'tulip_fields',
-        question: 'How must sanitation chemicals, detergents, and pest-control agents be stored during a Halal compliance audit?',
-        options: [
-          'Next to dry halal ingredients for quick access',
-          'In a dedicated, locked, clearly labeled area separated from food and packaging materials',
-          'In unlabeled recycled beverage bottles',
-          'Directly beneath food preparation tables'
+        question: "What should an auditor verify regarding pest control inside a food premises?",
+        correct: "Absence of pests, sealed entry points, safe placement of traps away from exposed food, and documented pest control records",
+        distractors: [
+          "Leaving back doors propped open for natural airflow during prep",
+          "Placing chemical rodent bait directly on open ingredient sacks",
+          "Ignoring droppings if they are found only near dry storage shelves"
         ],
-        correct: 1,
-        note: 'Sanitation chemicals must be segregated, locked, and clearly labeled away from food and packaging to prevent chemical contamination.'
+        note: "Halal Audit Note: Pests carry pathogens and can contaminate food or packaging; preventive proofing and safe, non-contaminating controls are mandatory."
       },
       {
         id: 6,
-        level: 'MEDIUM',
-        scene: 'stormy_sea',
-        question: 'What is a key audit requirement for drainage systems and waste disposal inside a halal production facility?',
-        options: [
-          'Open drains flowing toward raw material storage',
-          'Covered, trapped drains flowing from clean to dirty zones with covered waste bins emptied regularly',
-          'Accumulating organic waste overnight inside processing rooms',
-          'Discharging untreated grease directly onto loading bays'
+        question: "How must food waste and refuse be handled in a compliant food establishment?",
+        correct: "Placed in covered, leak-proof bins lined/managed properly and removed frequently so odors and pests do not build up near food areas",
+        distractors: [
+          "Accumulated in open uncovered buckets beside prep counters until closing",
+          "Stored inside cold rooms next to fresh vegetables and packaging",
+          "Dumped behind the premises without lid covers or scheduled disposal"
         ],
-        correct: 1,
-        note: 'Covered, trapped drains and regular waste removal prevent pest harborage, odors, and backflow contamination.'
+        note: "Halal Audit Note: Covered, regularly emptied waste containers prevent pest attraction, foul odors, and environmental contamination."
       },
       {
         id: 7,
-        level: 'HARD',
-        scene: 'rainbow_arch',
-        question: 'During a halal audit, an auditor finds dirty floor drains, missing hand-soap dispensers, and expired pest-control logs. What is the immediate audit classification?',
-        options: [
-          'Minor observation with no follow-up needed',
-          'Issuance of a Non-Conformance Report (NCR) requiring documented Corrective Action (CAR) within the stipulated timeframe',
-          'Automatic lifetime ban without appeal',
-          'Verbal reminder recorded only in the company’s private diary'
+        question: "Which personal health and attire rule applies to food handlers during halal food operations?",
+        correct: "Wear clean protective attire (such as hair cover, clean apron, and suitable footwear) and refrain from handling food when ill or having uncovered wounds",
+        distractors: [
+          "Work while sneezing or coughing directly over open ingredients",
+          "Wear loose jewelry and uncovered long hair over food prep lines",
+          "Cover an infected hand cut only with a damp cloth"
         ],
-        correct: 1,
-        note: 'Sanitation non-compliances trigger a Non-Conformance Report (NCR) that must be resolved with verified Corrective Action before approval/renewal.'
+        note: "Halal Audit Note: Clean attire, hair containment, and excluding ill staff protect food from direct human contamination."
       },
       {
         id: 8,
-        level: 'HARD',
-        scene: 'golden_sunset',
-        question: 'Under the Internal Halal Control System (IHCS) / HAS aligned with MPPHM 2020, which sanitation record is mandatory during document verification?',
-        options: [
-          'Employees’ personal social media profiles',
-          'Sanitation Standard Operating Procedures (SSOP), cleaning schedules, chemical MSDS/halal status, and daily verification logs',
-          'Competitor pricing brochures',
-          'Customer loyalty membership cards'
+        question: "Why are traceability records, supplier verification, and clean water/ice checks vital in a halal sanitation audit?",
+        correct: "They prove ingredients and water/ice are safe and halal-compliant from source to service and enable rapid recall if an issue arises",
+        distractors: [
+          "They are only needed if a customer files a formal complaint",
+          "Tap water and ice do not need hygiene checks if boiled once a month",
+          "Unlabeled bulk sacks are acceptable as long as the price is low"
         ],
-        correct: 1,
-        note: 'Auditors inspect both physical sanitation and documented SSOPs, cleaning schedules, chemical records, and daily verification logs.'
+        note: "Halal Audit Note: Clear labeling, approved suppliers, and safe water/ice ensure end-to-end integrity under sanitation and halal standards."
       }
     ];
 
-    const LANES = [
-      { name: 'RED',    x: -0.63, fill: 'rgba(239, 68, 68, 0.42)',  border: '#fca5a5', badge: '#dc2626' },
-      { name: 'BLUE',   x: -0.21, fill: 'rgba(14, 165, 233, 0.42)', border: '#7dd3fc', badge: '#0284c7' },
-      { name: 'YELLOW', x:  0.21, fill: 'rgba(250, 204, 21, 0.44)', border: '#fef08a', badge: '#eab308' },
-      { name: 'GREEN',  x:  0.63, fill: 'rgba(34, 197, 94, 0.42)',  border: '#86efac', badge: '#16a34a' }
+    // =========================================================================
+    // 2. 8 DISTINCT 3D FLIGHT ENVIRONMENTS
+    // =========================================================================
+    const ENVIRONMENTS = [
+      {
+        name: "Sunrise Coastal Runway",
+        short: "1/8",
+        skyTop: "#0f2957",
+        skyMid: "#3b82f6",
+        skyHorizon: "#fdba74",
+        fogColor: "#f7b283",
+        groundColor: "#14532d",
+        stripeColor: "#22c55e",
+        sunColor: "#fde047",
+        feature: "coast"
+      },
+      {
+        name: "Emerald Highlands",
+        short: "2/8",
+        skyTop: "#062c30",
+        skyMid: "#0d9488",
+        skyHorizon: "#99f6e4",
+        fogColor: "#7dd3fc",
+        groundColor: "#166534",
+        stripeColor: "#4ade80",
+        sunColor: "#fef08a",
+        feature: "peaks"
+      },
+      {
+        name: "Golden Canyon Pass",
+        short: "3/8",
+        skyTop: "#3b180c",
+        skyMid: "#c2410c",
+        skyHorizon: "#fed7aa",
+        fogColor: "#fdba74",
+        groundColor: "#78350f",
+        stripeColor: "#f59e0b",
+        sunColor: "#fffbeb",
+        feature: "canyon"
+      },
+      {
+        name: "Neon Skyway Metro",
+        short: "4/8",
+        skyTop: "#090d26",
+        skyMid: "#1e1b4b",
+        skyHorizon: "#38bdf8",
+        fogColor: "#1d4ed8",
+        groundColor: "#0f172a",
+        stripeColor: "#22d3ee",
+        sunColor: "#67e8f9",
+        feature: "towers"
+      },
+      {
+        name: "Aurora Polar Ridge",
+        short: "5/8",
+        skyTop: "#041322",
+        skyMid: "#0f766e",
+        skyHorizon: "#a7f3d0",
+        fogColor: "#6ee7b7",
+        groundColor: "#cbd5e1",
+        stripeColor: "#38bdf8",
+        sunColor: "#d8b4fe",
+        feature: "aurora"
+      },
+      {
+        name: "Crimson Sunset Valley",
+        short: "6/8",
+        skyTop: "#29091d",
+        skyMid: "#be123c",
+        skyHorizon: "#fda4af",
+        fogColor: "#fb7185",
+        groundColor: "#4c1d24",
+        stripeColor: "#f43f5e",
+        sunColor: "#fde047",
+        feature: "peaks"
+      },
+      {
+        name: "Sapphire Cloud Archipelago",
+        short: "7/8",
+        skyTop: "#071e46",
+        skyMid: "#0284c7",
+        skyHorizon: "#bae6fd",
+        fogColor: "#7dd3fc",
+        groundColor: "#0369a1",
+        stripeColor: "#38bdf8",
+        sunColor: "#ffffff",
+        feature: "islands"
+      },
+      {
+        name: "Starlight Audit Orbit",
+        short: "8/8",
+        skyTop: "#030712",
+        skyMid: "#172554",
+        skyHorizon: "#60a5fa",
+        fogColor: "#1e3a8a",
+        groundColor: "#090d16",
+        stripeColor: "#34d399",
+        sunColor: "#f8fafc",
+        feature: "stars"
+      }
     ];
 
-    // =========================================================================
-    // 2. WEB AUDIO ENGINE (SFX + GENTLE BACKGROUND MUSIC)
-    // =========================================================================
-    let audioEnabled = true;
-    let audioCtx = null;
-    let bgmInterval = null;
-
-    function initAudio() {
-      try {
-        if (!audioCtx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (Ctx) audioCtx = new Ctx();
-        }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
-      } catch (err) {
-        // Ignore audio errors on restricted devices
-      }
-    }
-
-    function startBackgroundMusic() {
-      if (bgmInterval) clearInterval(bgmInterval);
-      const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
-      let step = 0;
-      bgmInterval = setInterval(() => {
-        if (!audioEnabled || !audioCtx || state.phase === 'start') return;
-        try {
-          const t = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(melody[step % melody.length], t);
-          gain.gain.setValueAtTime(0.025, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t);
-          osc.stop(t + 0.29);
-          step++;
-        } catch (err) {
-          // Ignore audio playback errors
-        }
-      }, 360);
-    }
-
-    function playSfx(type) {
-      if (!audioEnabled) return;
-      initAudio();
-      if (!audioCtx) return;
-
-      try {
-        const t = audioCtx.currentTime;
-        if (type === 'whoosh') {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(240, t);
-          osc.frequency.exponentialRampToValueAtTime(760, t + 0.26);
-          gain.gain.setValueAtTime(0.16, t);
-          gain.gain.exponentialRampToValueAtTime(0.004, t + 0.28);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t);
-          osc.stop(t + 0.28);
-        } else if (type === 'tick') {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(920, t);
-          gain.gain.setValueAtTime(0.08, t);
-          gain.gain.exponentialRampToValueAtTime(0.003, t + 0.06);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t);
-          osc.stop(t + 0.06);
-        } else if (type === 'correct') {
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'triangle';
-            const st = t + idx * 0.07;
-            osc.frequency.setValueAtTime(freq, st);
-            gain.gain.setValueAtTime(0.2, st);
-            gain.gain.exponentialRampToValueAtTime(0.004, st + 0.35);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(st);
-            osc.stop(st + 0.35);
-          });
-        } else if (type === 'wrong') {
-          [190, 145].forEach((freq, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sawtooth';
-            const st = t + idx * 0.14;
-            osc.frequency.setValueAtTime(freq, st);
-            gain.gain.setValueAtTime(0.16, st);
-            gain.gain.exponentialRampToValueAtTime(0.004, st + 0.16);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(st);
-            osc.stop(st + 0.16);
-          });
-        }
-      } catch (err) {
-        // Ignore audio errors
-      }
-    }
-
-    function toggleAudio() {
-      audioEnabled = !audioEnabled;
-      document.getElementById('iconAudioOn').classList.toggle('hidden', !audioEnabled);
-      document.getElementById('iconAudioOff').classList.toggle('hidden', audioEnabled);
-      const startBtn = document.getElementById('startAudioBtn');
-      if (startBtn) {
-        startBtn.textContent = audioEnabled ? '🔊 SOUND & MUSIC: ON' : '🔇 SOUND & MUSIC: OFF';
-        startBtn.className = audioEnabled
-          ? 'w-full py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-emerald-500 text-slate-950 border-2 border-emerald-200 cursor-pointer transition'
-          : 'w-full py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-700 text-slate-200 border-2 border-slate-500 cursor-pointer transition';
-      }
-      if (audioEnabled) {
-        initAudio();
-        playSfx('tick');
-      }
-    }
-
-    // =========================================================================
-    // 3. GAME STATE & QUIZ FLOW
-    // =========================================================================
-    const state = {
-      phase: 'start', // 'start' | 'flying' | 'quiz' | 'victory'
-      playerName: 'Player 1',
-      playMode: 'Solo',
-      qIndex: 0,
-      score: 0,
-      correctCount: 0,
-      chosenLaneIndex: 0,
-      history: [],
-
-      planeX: 0,
-      planeY: 0.15,
-      bankAngle: 0,
-      propAngle: 0,
-      gateZ: 1220,
-      flashAlpha: 0,
-      gateCollided: false,
-
-      timeLeft: 15,
-      timerInterval: null,
-      answered: false
+    const DIFFICULTIES = {
+      easy:   { speed: 520, steerSpeed: 2.35, scoreMult: 1.0, label: "Easy" },
+      medium: { speed: 680, steerSpeed: 2.75, scoreMult: 1.25, label: "Medium" },
+      hard:   { speed: 840, steerSpeed: 3.15, scoreMult: 1.5, label: "Hard" }
     };
 
-    function setPlayMode(mode) {
-      state.playMode = mode;
-      const soloBtn = document.getElementById('modeSoloBtn');
-      const groupBtn = document.getElementById('modeGroupBtn');
-      if (mode === 'Solo') {
-        soloBtn.className = 'py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-amber-400 text-slate-950 border-2 border-white cursor-pointer transition';
-        groupBtn.className = 'py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white/15 text-white border-2 border-white/25 cursor-pointer transition';
-      } else {
-        groupBtn.className = 'py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-amber-400 text-slate-950 border-2 border-white cursor-pointer transition';
-        soloBtn.className = 'py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white/15 text-white border-2 border-white/25 cursor-pointer transition';
+    const GATE_COLORS = [
+      { key: "A", name: "RED",    hex: "#ef4444", glow: "rgba(239, 68, 68, 0.65)" },
+      { key: "B", name: "BLUE",   hex: "#3b82f6", glow: "rgba(59, 130, 246, 0.65)" },
+      { key: "C", name: "YELLOW", hex: "#eab308", glow: "rgba(234, 179, 8, 0.65)" },
+      { key: "D", name: "GREEN",  hex: "#22c55e", glow: "rgba(34, 197, 94, 0.65)" }
+    ];
+
+    const CAREER_RANKS = [
+      { minXp: 0,    nextXp: 800,  title: "Junior Audit Cadet" },
+      { minXp: 800,  nextXp: 1800, title: "Sanitation Flight Officer" },
+      { minXp: 1800, nextXp: 3200, title: "Senior Hygiene Inspector" },
+      { minXp: 3200, nextXp: 5000, title: "Lead Halal Compliance Captain" },
+      { minXp: 5000, nextXp: 8000, title: "Chief Halal Auditor" }
+    ];
+
+    // =========================================================================
+    // 3. CAREER STORAGE (SOLO & TEAM)
+    // =========================================================================
+    const STORAGE_KEY = "halal_sky_quiz_career_v1";
+
+    function loadCareerData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            soloXp: Number(parsed.soloXp) || 0,
+            soloMissions: Number(parsed.soloMissions) || 0,
+            teamName: parsed.teamName || "Halal Sky Squad",
+            teamXp: Number(parsed.teamXp) || 0,
+            teamMissions: Number(parsed.teamMissions) || 0,
+            members: Array.isArray(parsed.members) && parsed.members.length >= 2
+              ? parsed.members
+              : [
+                  { name: "Aiman", points: 0, correct: 0, answered: 0 },
+                  { name: "Nurul", points: 0, correct: 0, answered: 0 },
+                  { name: "Faris", points: 0, correct: 0, answered: 0 },
+                  { name: "Hana", points: 0, correct: 0, answered: 0 }
+                ]
+          };
+        }
+      } catch (_) {}
+      return {
+        soloXp: 0,
+        soloMissions: 0,
+        teamName: "Halal Sky Squad",
+        teamXp: 0,
+        teamMissions: 0,
+        members: [
+          { name: "Aiman", points: 0, correct: 0, answered: 0 },
+          { name: "Nurul", points: 0, correct: 0, answered: 0 },
+          { name: "Faris", points: 0, correct: 0, answered: 0 },
+          { name: "Hana", points: 0, correct: 0, answered: 0 }
+        ]
+      };
+    }
+
+    function saveCareerData(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (_) {}
+    }
+
+    let careerData = loadCareerData();
+
+    function getRankForXp(xp) {
+      let current = CAREER_RANKS[0];
+      for (const r of CAREER_RANKS) {
+        if (xp >= r.minXp) current = r;
+      }
+      const span = Math.max(1, current.nextXp - current.minXp);
+      const pct = Math.max(0, Math.min(100, ((xp - current.minXp) / span) * 100));
+      return { title: current.title, pct, nextXp: current.nextXp };
+    }
+
+    function parseTeamMembersInput(rawStr) {
+      const names = rawStr
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 6);
+      if (names.length < 2) {
+        return ["Auditor 1", "Auditor 2", "Auditor 3"];
+      }
+      return names;
+    }
+
+    // =========================================================================
+    // 4. SOUND EFFECTS (WEB AUDIO API)
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration, type = "sine", volume = 0.12, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function sfxGatePass() {
+      playTone(523.25, 0.11, "triangle", 0.13, 0);
+      playTone(659.25, 0.14, "triangle", 0.13, 0.07);
+    }
+
+    function sfxCorrect() {
+      playTone(587.33, 0.12, "sine", 0.14, 0);
+      playTone(783.99, 0.14, "sine", 0.14, 0.08);
+      playTone(1046.5, 0.22, "sine", 0.15, 0.16);
+    }
+
+    function sfxWrong() {
+      playTone(240, 0.18, "sawtooth", 0.11, 0);
+      playTone(175, 0.24, "sawtooth", 0.11, 0.12);
+    }
+
+    // =========================================================================
+    // 5. SHUFFLE UTILITY (FISHER-YATES) FOR RANDOM A/B/C/D ANSWERS
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildShuffledChoices(questionObj) {
+      const rawOptions = [
+        { text: questionObj.correct, isCorrect: true },
+        ...questionObj.distractors.map((d) => ({ text: d, isCorrect: false }))
+      ];
+      const shuffled = shuffleArray(rawOptions);
+      const letters = ["A", "B", "C", "D"];
+      let correctIndex = 0;
+
+      const choices = shuffled.map((item, idx) => {
+        if (item.isCorrect) correctIndex = idx;
+        return {
+          letter: letters[idx],
+          text: item.text,
+          isCorrect: item.isCorrect
+        };
+      });
+
+      return { choices, correctIndex };
+    }
+
+    // =========================================================================
+    // 6. GAME STATE & 3D PERSPECTIVE FLIGHT ENGINE
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const state = {
+      mode: "menu", // "menu" | "flying" | "quiz" | "ended"
+      careerMode: "solo", // "solo" | "team"
+      teamName: careerData.teamName,
+      squadMembers: ["Aiman", "Nurul", "Faris", "Hana"],
+      memberStats: {},
+      difficulty: "easy",
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      questionIndex: 0, // 0..7
+      questionOrder: [],
+      planeX: 0,
+      planeY: 0.14,
+      roll: 0,
+      pitch: 0,
+      worldZ: 0,
+      gateZ: 2400,
+      gatePassedThisLeg: false,
+      passedGateColor: null,
+      boostActive: false,
+      scenerySeed: [],
+      history: [],
+      activeQuiz: null,
+      quizTimeLeft: 15,
+      quizAnswered: false,
+      lastFrameTime: performance.now()
+    };
+
+    function initScenery() {
+      state.scenerySeed = [];
+      for (let i = 0; i < 48; i++) {
+        state.scenerySeed.push({
+          zNorm: i / 48,
+          side: i % 2 === 0 ? -1 : 1,
+          offset: 0.65 + ((i * 37) % 100) / 110,
+          size: 0.65 + ((i * 53) % 100) / 95,
+          yJitter: ((i * 29) % 40) / 100
+        });
       }
     }
+    initScenery();
 
-    function startGame() {
-      initAudio();
-      startBackgroundMusic();
-      playSfx('whoosh');
+    // Input state
+    const keys = new Set();
+    let joyVector = { x: 0, y: 0 };
+    let joyPointerId = null;
 
-      const rawName = document.getElementById('playerNameInput').value.trim();
-      state.playerName = rawName || (state.playMode === 'Group' ? 'Group 1' : 'Player 1');
-      state.qIndex = 0;
-      state.score = 0;
-      state.correctCount = 0;
-      state.history = [];
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      keys.add(k);
 
-      document.getElementById('startScreen').classList.add('hidden');
-      document.getElementById('victoryScreen').classList.add('hidden');
-      document.getElementById('flightHud').classList.remove('hidden');
-      document.getElementById('joystickContainer').classList.remove('hidden');
-      document.getElementById('quickGateBar').classList.remove('hidden');
+      if (state.mode === "quiz" && !state.quizAnswered) {
+        if (k === "1" || k === "a") selectQuizChoice(0);
+        else if (k === "2" || k === "b") selectQuizChoice(1);
+        else if (k === "3" || k === "c") selectQuizChoice(2);
+        else if (k === "4" || k === "d") selectQuizChoice(3);
+      } else if (state.mode === "quiz" && state.quizAnswered) {
+        if (k === "enter" || k === " ") {
+          e.preventDefault();
+          continueFlightAfterQuiz();
+        }
+      }
+    });
 
-      document.getElementById('hudPlayerLabel').textContent = `• ${state.playerName} (${state.playMode})`;
-      beginFlightLeg();
+    window.addEventListener("keyup", (e) => {
+      keys.delete(e.key.toLowerCase());
+    });
+
+    // Bottom-Left Analog Joystick Handlers
+    const joystickZone = document.getElementById("joystickZone");
+    const joystickBase = document.getElementById("joystickBase");
+    const joystickStick = document.getElementById("joystickStick");
+    const maxStickRadius = 42;
+
+    function updateJoystickVisual(dx, dy, active) {
+      const dist = Math.hypot(dx, dy);
+      let clampedX = dx;
+      let clampedY = dy;
+      if (dist > maxStickRadius) {
+        clampedX = (dx / dist) * maxStickRadius;
+        clampedY = (dy / dist) * maxStickRadius;
+      }
+      joystickStick.style.transform = `translate(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px)`;
+      joystickStick.classList.toggle("active", active);
+      joyVector.x = clampedX / maxStickRadius;
+      joyVector.y = clampedY / maxStickRadius;
     }
 
-    function restartSamePlayer() {
-      startGame();
-    }
-
-    function beginFlightLeg() {
-      const q = QUESTIONS[state.qIndex];
-      state.phase = 'flying';
-      state.gateZ = 1220;
-      state.gateCollided = false;
-      state.planeX = 0;
-      state.planeY = 0.15;
-
-      document.getElementById('hudSubBanner').textContent = `Question ${state.qIndex + 1} of 8 • Steer joystick into a gate`;
-      document.getElementById('hudScoreText').textContent = `${state.score} PTS`;
-
-      const diffBadge = document.getElementById('hudDiffBadge');
-      diffBadge.textContent = q.level;
-      diffBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full ';
-      if (q.level === 'EASY') diffBadge.classList.add('bg-emerald-400', 'text-slate-950');
-      else if (q.level === 'MEDIUM') diffBadge.classList.add('bg-amber-400', 'text-slate-950');
-      else diffBadge.classList.add('bg-rose-500', 'text-white');
-    }
-
-    function steerToGate(laneIdx) {
-      if (state.phase !== 'flying') return;
-      state.planeX = LANES[laneIdx].x;
-      state.planeY = 0.08;
-      if (state.gateZ > 360) state.gateZ = 360;
-    }
-
-    // =========================================================================
-    // 4. VIRTUAL ANALOG JOYSTICK & KEYBOARD CONTROLS
-    // =========================================================================
-    const input = { joyX: 0, joyY: 0, keys: {} };
-    const joyBase = document.getElementById('joystickBase');
-    const joyThumb = document.getElementById('joystickThumb');
-    let isDraggingJoy = false;
-
-    function updateJoystick(clientX, clientY) {
-      const rect = joyBase.getBoundingClientRect();
+    joystickZone.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      joyPointerId = e.pointerId;
+      joystickZone.setPointerCapture(e.pointerId);
+      const rect = joystickBase.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const maxR = rect.width / 2 - 24;
+      updateJoystickVisual(e.clientX - cx, e.clientY - cy, true);
+    });
 
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const d = Math.hypot(dx, dy);
-      if (d > maxR) {
-        dx = (dx / d) * maxR;
-        dy = (dy / d) * maxR;
+    joystickZone.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      const rect = joystickBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      updateJoystickVisual(e.clientX - cx, e.clientY - cy, true);
+    });
+
+    function releaseJoystick(e) {
+      if (e && e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      updateJoystickVisual(0, 0, false);
+    }
+
+    joystickZone.addEventListener("pointerup", releaseJoystick);
+    joystickZone.addEventListener("pointercancel", releaseJoystick);
+
+    // =========================================================================
+    // 7. CAREER UI, MODE SELECTION & HUD
+    // =========================================================================
+    const startOverlay = document.getElementById("startOverlay");
+    const quizOverlay = document.getElementById("quizOverlay");
+    const endOverlay = document.getElementById("endOverlay");
+    const teamSetupBox = document.getElementById("teamSetupBox");
+    const soloCareerBanner = document.getElementById("soloCareerBanner");
+
+    function refreshCareerPreview() {
+      const soloInfo = getRankForXp(careerData.soloXp);
+      document.getElementById("soloRankTitle").textContent = `Solo Rank: ${soloInfo.title}`;
+      document.getElementById("soloXpSummary").textContent = `${careerData.soloXp} XP • ${careerData.soloMissions} Missions`;
+      document.getElementById("soloXpBar").style.width = `${soloInfo.pct}%`;
+
+      const teamInfo = getRankForXp(careerData.teamXp);
+      document.getElementById("teamRankSummary").textContent = `Team Rank: ${teamInfo.title} (${careerData.teamXp} XP)`;
+    }
+    refreshCareerPreview();
+
+    document.querySelectorAll(".mode-option").forEach((el) => {
+      el.addEventListener("click", () => {
+        document.querySelectorAll(".mode-option").forEach((o) => o.classList.remove("selected"));
+        el.classList.add("selected");
+        state.careerMode = el.dataset.mode;
+        const isTeam = state.careerMode === "team";
+        teamSetupBox.classList.toggle("show", isTeam);
+        soloCareerBanner.style.display = isTeam ? "none" : "block";
+        document.getElementById("btnStartFlight").textContent = isTeam
+          ? "Launch Team Career Flight"
+          : "Launch Solo Career Flight";
+      });
+    });
+
+    document.querySelectorAll(".diff-option").forEach((el) => {
+      el.addEventListener("click", () => {
+        document.querySelectorAll(".diff-option").forEach((o) => o.classList.remove("selected"));
+        el.classList.add("selected");
+        state.difficulty = el.dataset.diff;
+      });
+    });
+
+    document.getElementById("btnModeMenu").addEventListener("click", () => {
+      state.mode = "menu";
+      quizOverlay.classList.add("hidden");
+      endOverlay.classList.add("hidden");
+      refreshCareerPreview();
+      startOverlay.classList.remove("hidden");
+    });
+
+    document.getElementById("btnSound").addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById("btnSound").textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    });
+
+    document.getElementById("btnRestartHud").addEventListener("click", () => {
+      startNewFlight();
+    });
+
+    document.getElementById("btnStartFlight").addEventListener("click", () => {
+      startNewFlight();
+    });
+
+    document.getElementById("btnPlayAgain").addEventListener("click", () => {
+      startNewFlight();
+    });
+
+    document.getElementById("btnChangeModeEnd").addEventListener("click", () => {
+      state.mode = "menu";
+      endOverlay.classList.add("hidden");
+      refreshCareerPreview();
+      startOverlay.classList.remove("hidden");
+    });
+
+    document.getElementById("btnCopyResult").addEventListener("click", () => {
+      const correctCount = state.history.filter((h) => h.isCorrect).length;
+      const rankLabel = state.careerMode === "team"
+        ? getRankForXp(careerData.teamXp).title
+        : getRankForXp(careerData.soloXp).title;
+      const modeHeader = state.careerMode === "team"
+        ? `Team Career (${state.teamName})`
+        : "Solo Career";
+      const summaryText =
+        `HALAL SKY QUIZ: AUDIT FLIGHT — ${modeHeader} [${DIFFICULTIES[state.difficulty].label}]\n` +
+        `Score: ${Math.round(state.score)} | Accuracy: ${correctCount}/${AUDIT_QUESTIONS.length} | Best Streak: ${state.bestStreak} | Rank: ${rankLabel}`;
+      navigator.clipboard?.writeText(summaryText).then(() => {
+        const btn = document.getElementById("btnCopyResult");
+        const prev = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      }).catch(() => {});
+    });
+
+    function getCurrentAuditorName() {
+      if (state.careerMode !== "team" || state.squadMembers.length === 0) {
+        return "Solo Auditor";
       }
-
-      joyThumb.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-      input.joyX = dx / maxR;
-      input.joyY = dy / maxR;
+      return state.squadMembers[state.questionIndex % state.squadMembers.length];
     }
 
-    function releaseJoystick() {
-      isDraggingJoy = false;
-      joyThumb.style.transform = 'translate(-50%, -50%)';
-      input.joyX = 0;
-      input.joyY = 0;
+    function updateHud() {
+      const env = ENVIRONMENTS[Math.min(state.questionIndex, ENVIRONMENTS.length - 1)];
+      const isTeam = state.careerMode === "team";
+      const activeRank = isTeam
+        ? getRankForXp(careerData.teamXp).title
+        : getRankForXp(careerData.soloXp).title;
+
+      document.getElementById("hudScoreLabel").textContent = isTeam ? `${state.teamName} Score` : "Solo Score";
+      document.getElementById("hudScore").textContent = Math.round(state.score);
+      document.getElementById("hudQuestion").textContent = `${Math.min(state.questionIndex + (state.mode === "quiz" ? 1 : 0), AUDIT_QUESTIONS.length)} / ${AUDIT_QUESTIONS.length}`;
+      document.getElementById("hudStreak").textContent = state.streak;
+      document.getElementById("hudCareerRank").textContent = activeRank.split(" ").slice(-2).join(" ");
+      document.getElementById("hudEnvShort").textContent = env.short;
+
+      const turnText = isTeam ? ` • Turn: ${getCurrentAuditorName()}` : " • Solo Career";
+      document.getElementById("envBanner").textContent = `Sector ${env.short} • ${env.name}${turnText}`;
     }
 
-    joyBase.addEventListener('pointerdown', (e) => {
-      isDraggingJoy = true;
-      joyBase.setPointerCapture(e.pointerId);
-      updateJoystick(e.clientX, e.clientY);
-    });
-    joyBase.addEventListener('pointermove', (e) => {
-      if (isDraggingJoy) updateJoystick(e.clientX, e.clientY);
-    });
-    joyBase.addEventListener('pointerup', releaseJoystick);
-    joyBase.addEventListener('pointercancel', releaseJoystick);
+    function startNewFlight() {
+      const customTeamName = (document.getElementById("teamNameInput").value || "").trim();
+      state.teamName = customTeamName || "Halal Sky Squad";
+      state.squadMembers = parseTeamMembersInput(document.getElementById("teamMembersInput").value || "");
+      careerData.teamName = state.teamName;
+      saveCareerData(careerData);
 
-    window.addEventListener('keydown', (e) => {
-      input.keys[e.key.toLowerCase()] = true;
-    });
-    window.addEventListener('keyup', (e) => {
-      input.keys[e.key.toLowerCase()] = false;
-    });
-
-    // =========================================================================
-    // 5. GATE ENTRY & QUIZ MODAL LOGIC
-    // =========================================================================
-    function triggerGateCollision(laneIdx) {
-      if (state.gateCollided) return;
-      state.gateCollided = true;
-      state.phase = 'quiz';
-      state.chosenLaneIndex = laneIdx;
-      state.flashAlpha = 0.85;
-      playSfx('whoosh');
-
-      setTimeout(() => {
-        openQuizModal();
-      }, 220);
-    }
-
-    function openQuizModal() {
-      const q = QUESTIONS[state.qIndex];
-      const lane = LANES[state.chosenLaneIndex];
-      state.answered = false;
-      state.timeLeft = 15;
-
-      document.getElementById('modalMetaPill').textContent =
-        `${q.level} • ${lane.name} LANE • Question ${state.qIndex + 1}/8`;
-      document.getElementById('modalQuestionText').textContent = q.question;
-      document.getElementById('modalResultBanner').classList.add('hidden');
-      document.getElementById('modalAuditNoteBox').classList.add('hidden');
-
-      const grid = document.getElementById('modalOptionsGrid');
-      grid.innerHTML = '';
-
-      const badges = [
-        { letter: 'A', bg: 'bg-pink-500' },
-        { letter: 'B', bg: 'bg-sky-500' },
-        { letter: 'C', bg: 'bg-cyan-500' },
-        { letter: 'D', bg: 'bg-purple-500' }
-      ];
-
-      q.options.forEach((optText, idx) => {
-        const btn = document.createElement('button');
-        btn.id = `ansBtn_${idx}`;
-        btn.className = 'answer-btn rounded-2xl p-4 sm:p-5 text-left flex items-center gap-3.5 cursor-pointer text-slate-800';
-        btn.onclick = () => submitAnswer(idx);
-        btn.innerHTML = `
-          <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-full ${badges[idx].bg} text-white font-display text-base sm:text-lg font-bold flex items-center justify-center shrink-0 shadow">
-            ${badges[idx].letter}
-          </span>
-          <span class="text-sm sm:text-base font-bold leading-snug">
-            ${optText}
-          </span>
-        `;
-        grid.appendChild(btn);
+      state.memberStats = {};
+      state.squadMembers.forEach((name) => {
+        state.memberStats[name] = { points: 0, correct: 0, answered: 0 };
       });
 
-      updateTimerDisplay();
-      document.getElementById('quizModal').classList.remove('hidden');
+      state.score = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.questionIndex = 0;
+      state.questionOrder = shuffleArray(AUDIT_QUESTIONS);
+      state.planeX = 0;
+      state.planeY = 0.14;
+      state.roll = 0;
+      state.pitch = 0;
+      state.gateZ = 2400;
+      state.gatePassedThisLeg = false;
+      state.passedGateColor = null;
+      state.history = [];
+      state.activeQuiz = null;
+      state.quizAnswered = false;
+      state.mode = "flying";
 
-      if (state.timerInterval) clearInterval(state.timerInterval);
-      state.timerInterval = setInterval(() => {
-        if (state.answered) return;
-        state.timeLeft -= 1;
-        updateTimerDisplay();
-        if (state.timeLeft <= 5 && state.timeLeft > 0) playSfx('tick');
-        if (state.timeLeft <= 0) {
-          clearInterval(state.timerInterval);
-          submitAnswer(-1);
-        }
-      }, 1000);
+      startOverlay.classList.add("hidden");
+      quizOverlay.classList.add("hidden");
+      endOverlay.classList.add("hidden");
+      updateHud();
     }
 
-    function updateTimerDisplay() {
-      document.getElementById('modalTimerText').textContent = `${Math.max(0, state.timeLeft)}s`;
-      document.getElementById('modalTimerBar').style.width = `${(Math.max(0, state.timeLeft) / 15) * 100}%`;
+    // =========================================================================
+    // 8. QUIZ MODAL LOGIC (15s TIMER + RANDOMIZED A/B/C/D CHOICES)
+    // =========================================================================
+    const quizProgressEl = document.getElementById("quizProgress");
+    const activeAuditorTagEl = document.getElementById("activeAuditorTag");
+    const quizTimerTextEl = document.getElementById("quizTimerText");
+    const quizTimerBarEl = document.getElementById("quizTimerBar");
+    const quizQuestionEl = document.getElementById("quizQuestion");
+    const quizChoicesEl = document.getElementById("quizChoices");
+    const feedbackBoxEl = document.getElementById("feedbackBox");
+    const feedbackStatusEl = document.getElementById("feedbackStatus");
+    const feedbackNoteEl = document.getElementById("feedbackNote");
+    const btnContinueFlight = document.getElementById("btnContinueFlight");
+
+    function openQuizForCurrentGate() {
+      state.mode = "quiz";
+      state.quizAnswered = false;
+      state.quizTimeLeft = 15.0;
+
+      const qObj = state.questionOrder[state.questionIndex];
+      const built = buildShuffledChoices(qObj);
+      const gateInfo = state.passedGateColor || GATE_COLORS[0];
+      const auditorName = getCurrentAuditorName();
+
+      state.activeQuiz = {
+        questionObj: qObj,
+        choices: built.choices,
+        correctIndex: built.correctIndex,
+        gateInfo,
+        auditorName
+      };
+
+      quizProgressEl.textContent = `Audit Check ${state.questionIndex + 1} of ${AUDIT_QUESTIONS.length} • ${gateInfo.name} Gate`;
+      activeAuditorTagEl.textContent = state.careerMode === "team"
+        ? `Squad Flyer: ${auditorName}`
+        : "Solo Career Auditor";
+      quizQuestionEl.textContent = qObj.question;
+      quizTimerTextEl.textContent = "15.0s";
+      quizTimerTextEl.classList.remove("urgent");
+      quizTimerBarEl.style.width = "100%";
+
+      feedbackBoxEl.classList.remove("show");
+      quizChoicesEl.innerHTML = "";
+
+      built.choices.forEach((choice, idx) => {
+        const gColor = GATE_COLORS[idx % GATE_COLORS.length];
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.type = "button";
+        btn.innerHTML = `
+          <span class="choice-key" style="background:${gColor.hex};box-shadow:0 0 10px ${gColor.glow};">${choice.letter}</span>
+          <span>${choice.text}</span>
+        `;
+        btn.addEventListener("click", () => selectQuizChoice(idx));
+        quizChoicesEl.appendChild(btn);
+      });
+
+      quizOverlay.classList.remove("hidden");
+      updateHud();
     }
 
-    function submitAnswer(selectedIdx) {
-      if (state.answered) return;
-      state.answered = true;
-      if (state.timerInterval) clearInterval(state.timerInterval);
+    function selectQuizChoice(choiceIdx) {
+      if (state.mode !== "quiz" || state.quizAnswered || !state.activeQuiz) return;
+      state.quizAnswered = true;
 
-      const q = QUESTIONS[state.qIndex];
-      const isCorrect = selectedIdx === q.correct;
-      const letters = ['A', 'B', 'C', 'D'];
+      const { questionObj, choices, correctIndex, auditorName } = state.activeQuiz;
+      const selectedChoice = choices[choiceIdx];
+      const correctChoice = choices[correctIndex];
+      const isCorrect = Boolean(selectedChoice && selectedChoice.isCorrect);
 
-      for (let i = 0; i < 4; i++) {
-        const btn = document.getElementById(`ansBtn_${i}`);
-        btn.disabled = true;
-        if (i === q.correct) {
-          btn.classList.add('answer-correct');
-        } else if (i === selectedIdx) {
-          btn.classList.add('answer-wrong');
+      const buttons = quizChoicesEl.querySelectorAll(".choice-btn");
+      buttons.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === correctIndex) {
+          b.classList.add("correct");
+        } else if (idx === choiceIdx && !isCorrect) {
+          b.classList.add("wrong");
         }
-      }
+      });
 
-      const banner = document.getElementById('modalResultBanner');
-      banner.classList.remove('hidden');
+      const mult = DIFFICULTIES[state.difficulty].scoreMult;
+      let earned = 0;
 
       if (isCorrect) {
-        playSfx('correct');
-        const bonus = Math.max(0, state.timeLeft * 5);
-        const pts = 100 + bonus;
-        state.score += pts;
-        state.correctCount += 1;
-        banner.className = 'mt-3 py-1.5 px-4 rounded-xl text-center font-extrabold text-sm sm:text-base tracking-wide bg-emerald-500 text-white shadow';
-        banner.textContent = `✓ CORRECT +${pts}`;
+        state.streak += 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        const speedBonus = Math.round(state.quizTimeLeft * 12);
+        const streakBonus = (state.streak - 1) * 35;
+        earned = Math.round((200 + speedBonus + streakBonus) * mult);
+        state.score += earned;
+        sfxCorrect();
+        feedbackStatusEl.style.color = "#4ade80";
+        feedbackStatusEl.textContent = `✓ Verified (${selectedChoice.letter}) by ${auditorName}! +${earned} pts`;
       } else {
-        playSfx('wrong');
-        banner.className = 'mt-3 py-1.5 px-4 rounded-xl text-center font-extrabold text-sm sm:text-base tracking-wide bg-rose-500 text-white shadow';
-        banner.textContent = selectedIdx === -1 ? '⏱ TIME UP! INCORRECT' : '✗ INCORRECT';
+        state.streak = 0;
+        sfxWrong();
+        feedbackStatusEl.style.color = "#f87171";
+        feedbackStatusEl.textContent = selectedChoice
+          ? `✗ Incorrect (${selectedChoice.letter}) by ${auditorName} — Correct: ${correctChoice.letter}`
+          : `✗ Time Expired (${auditorName}) — Correct: ${correctChoice.letter}`;
       }
 
-      document.getElementById('hudScoreText').textContent = `${state.score} PTS`;
+      if (state.careerMode === "team" && state.memberStats[auditorName]) {
+        state.memberStats[auditorName].answered += 1;
+        state.memberStats[auditorName].points += earned;
+        if (isCorrect) state.memberStats[auditorName].correct += 1;
+      }
+
+      feedbackNoteEl.innerHTML = `<strong>${correctChoice.letter}:</strong> ${correctChoice.text}<br /><br />${questionObj.note}`;
+      feedbackBoxEl.classList.add("show");
 
       state.history.push({
-        qNum: q.id,
-        level: q.level,
-        question: q.question,
-        correctAnswer: `${letters[q.correct]}) ${q.options[q.correct]}`,
-        note: q.note,
-        isCorrect
+        number: state.questionIndex + 1,
+        auditorName,
+        question: questionObj.question,
+        chosenLetter: selectedChoice ? selectedChoice.letter : "TIME",
+        correctLetter: correctChoice.letter,
+        correctText: correctChoice.text,
+        isCorrect,
+        earned,
+        note: questionObj.note
       });
 
-      document.getElementById('modalAuditNoteText').textContent = q.note;
-      document.getElementById('nextFlightBtn').textContent =
-        state.qIndex + 1 >= QUESTIONS.length ? 'FINISH FLIGHT ★' : 'NEXT FLIGHT →';
-      document.getElementById('modalAuditNoteBox').classList.remove('hidden');
+      updateHud();
     }
 
-    function continueNextFlight() {
-      document.getElementById('quizModal').classList.add('hidden');
-      state.qIndex += 1;
-      if (state.qIndex < QUESTIONS.length) {
-        beginFlightLeg();
+    function continueFlightAfterQuiz() {
+      if (state.mode !== "quiz" || !state.quizAnswered) return;
+      quizOverlay.classList.add("hidden");
+      state.activeQuiz = null;
+      state.questionIndex += 1;
+
+      if (state.questionIndex >= AUDIT_QUESTIONS.length) {
+        showEndScorecard();
       } else {
-        showVictoryScorecard();
+        state.gateZ = 2450;
+        state.gatePassedThisLeg = false;
+        state.passedGateColor = null;
+        state.mode = "flying";
+        updateHud();
       }
     }
 
-    function showVictoryScorecard() {
-      state.phase = 'victory';
-      playSfx('correct');
+    btnContinueFlight.addEventListener("click", continueFlightAfterQuiz);
 
-      document.getElementById('flightHud').classList.add('hidden');
-      document.getElementById('joystickContainer').classList.add('hidden');
-      document.getElementById('quickGateBar').classList.add('hidden');
-      document.getElementById('victoryScreen').classList.remove('hidden');
+    function showEndScorecard() {
+      state.mode = "ended";
+      const correctCount = state.history.filter((h) => h.isCorrect).length;
+      const pct = Math.round((correctCount / AUDIT_QUESTIONS.length) * 100);
+      const xpEarned = Math.round(state.score * 0.5 + correctCount * 60);
+      const isTeam = state.careerMode === "team";
 
-      const pct = Math.round((state.correctCount / QUESTIONS.length) * 100);
-      document.getElementById('victoryPercent').textContent = `${pct}`;
-      document.getElementById('victorySummaryLine').textContent =
-        `${state.playerName}: Correct ${state.correctCount}/8 • Score ${state.score}`;
+      if (isTeam) {
+        careerData.teamXp += xpEarned;
+        careerData.teamMissions += 1;
+        careerData.members = state.squadMembers.map((name) => {
+          const st = state.memberStats[name] || { points: 0, correct: 0, answered: 0 };
+          return {
+            name,
+            points: st.points,
+            correct: st.correct,
+            answered: st.answered
+          };
+        });
+      } else {
+        careerData.soloXp += xpEarned;
+        careerData.soloMissions += 1;
+      }
+      saveCareerData(careerData);
 
-      const starsEl = document.getElementById('victoryStars');
-      if (pct >= 80) starsEl.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>';
-      else if (pct >= 50) starsEl.innerHTML = '<span>⭐</span><span>⭐</span><span class="opacity-30">⭐</span>';
-      else starsEl.innerHTML = '<span>⭐</span><span class="opacity-30">⭐</span><span class="opacity-30">⭐</span>';
+      const currentRank = isTeam
+        ? getRankForXp(careerData.teamXp).title
+        : getRankForXp(careerData.soloXp).title;
 
-      const drawer = document.getElementById('auditReviewDrawer');
-      drawer.innerHTML = '';
-      state.history.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'p-2.5 rounded-xl bg-white/10 border border-white/15';
+      document.getElementById("endBadge").textContent = isTeam
+        ? `Team Career Complete • ${state.teamName} (+${xpEarned} Team XP)`
+        : `Solo Career Complete • +${xpEarned} Solo XP`;
+      document.getElementById("endTitle").textContent = isTeam
+        ? `${state.teamName.toUpperCase()} SCORECARD`
+        : "SOLO CAREER SCORECARD";
+      document.getElementById("endRankSubtitle").textContent =
+        `Accuracy: ${pct}% (${correctCount}/${AUDIT_QUESTIONS.length}) on ${DIFFICULTIES[state.difficulty].label} • Career Rank: ${currentRank}`;
+
+      document.getElementById("finalScoreLabel").textContent = isTeam ? "Team Score" : "Mission Score";
+      document.getElementById("finalScore").textContent = Math.round(state.score);
+      document.getElementById("finalAccuracy").textContent = `${correctCount} / ${AUDIT_QUESTIONS.length}`;
+      document.getElementById("finalBestStreak").textContent = state.bestStreak;
+      document.getElementById("finalCareerRank").textContent = currentRank;
+
+      const teamRosterSection = document.getElementById("teamRosterSection");
+      const rosterGrid = document.getElementById("rosterGrid");
+      if (isTeam) {
+        teamRosterSection.style.display = "block";
+        rosterGrid.innerHTML = "";
+        state.squadMembers.forEach((name) => {
+          const st = state.memberStats[name] || { points: 0, correct: 0, answered: 0 };
+          const card = document.createElement("div");
+          card.className = "roster-card";
+          card.innerHTML = `
+            <strong>${name}</strong><br />
+            <span style="color:#7dd3fc;">${Math.round(st.points)} pts</span> •
+            <span style="color:#4ade80;">${st.correct}/${st.answered} right</span>
+          `;
+          rosterGrid.appendChild(card);
+        });
+      } else {
+        teamRosterSection.style.display = "none";
+      }
+
+      const reviewList = document.getElementById("reviewList");
+      reviewList.innerHTML = "";
+      state.history.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = `review-item ${item.isCorrect ? "ok" : "bad"}`;
+        const who = isTeam ? ` [${item.auditorName}]` : "";
         div.innerHTML = `
-          <div class="flex items-center justify-between text-xs font-extrabold mb-1">
-            <span class="${item.isCorrect ? 'text-emerald-300' : 'text-rose-300'}">
-              ${item.isCorrect ? '✓' : '✗'} Q${item.qNum} (${item.level})
-            </span>
-            <span class="text-amber-300">${item.correctAnswer}</span>
-          </div>
-          <p class="text-[11px] text-blue-100 leading-relaxed">${item.note}</p>
+          <strong>Q${item.number}${who} (${item.isCorrect ? "PASS" : "REVIEW"} • Answer ${item.correctLetter}):</strong> ${item.question}<br />
+          <span style="color:#94a3b8;">Correct: ${item.correctText}</span>
         `;
-        drawer.appendChild(div);
+        reviewList.appendChild(div);
       });
-    }
 
-    function toggleAuditReview() {
-      document.getElementById('auditReviewDrawer').classList.toggle('hidden');
-    }
-
-    function copyGameResult() {
-      const pct = Math.round((state.correctCount / QUESTIONS.length) * 100);
-      const text = `✈️ HALAL SKY QUIZ: AUDIT FLIGHT (MPPHM 2020)\n👤 ${state.playerName} (${state.playMode})\n🏆 Accuracy: ${pct}% (${state.correctCount}/8 Correct) • Score: ${state.score} PTS`;
-
-      try {
-        const tempInput = document.createElement('textarea');
-        tempInput.value = text;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand('copy');
-        document.body.removeChild(tempInput);
-
-        const toast = document.getElementById('copyToast');
-        toast.classList.remove('hidden');
-        setTimeout(() => toast.classList.add('hidden'), 2600);
-      } catch (err) {
-        // Ignore clipboard errors in restricted frames
-      }
+      refreshCareerPreview();
+      endOverlay.classList.remove("hidden");
     }
 
     // =========================================================================
-    // 6. 3D PERSPECTIVE RENDERER (8 SCENERIES + COLORED GATES + PLANE)
+    // 9. 3D PERSPECTIVE RENDERING & FLIGHT LOOP
     // =========================================================================
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    let W = window.innerWidth;
-    let H = window.innerHeight;
-
-    function handleResize() {
-      W = canvas.width = window.innerWidth;
-      H = canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', handleResize);
-    handleResize();
-
-    const clouds = Array.from({ length: 20 }, () => ({
-      x: (Math.random() - 0.5) * 3.2,
-      y: (Math.random() - 0.5) * 0.9,
-      z: Math.random() * 1200 + 80,
-      size: Math.random() * 75 + 55
-    }));
-
-    const raindrops = Array.from({ length: 85 }, () => ({
-      x: Math.random() * 1600,
-      y: Math.random() * 900,
-      speed: Math.random() * 550 + 650,
-      len: Math.random() * 16 + 10
-    }));
-
-    const stars = Array.from({ length: 65 }, () => ({
-      x: Math.random(),
-      y: Math.random() * 0.48,
-      r: Math.random() * 2 + 0.8
-    }));
-
-    function updatePhysics(dt) {
-      state.propAngle += 32 * dt;
-
-      if (state.flashAlpha > 0) {
-        state.flashAlpha = Math.max(0, state.flashAlpha - dt * 2.5);
-      }
-
-      let mx = input.joyX;
-      let my = input.joyY;
-      if (input.keys['arrowleft'] || input.keys['a']) mx -= 1;
-      if (input.keys['arrowright'] || input.keys['d']) mx += 1;
-      if (input.keys['arrowup'] || input.keys['w']) my -= 1;
-      if (input.keys['arrowdown'] || input.keys['s']) my += 1;
-
-      state.planeX += mx * 1.45 * dt;
-      state.planeY += my * 1.05 * dt;
-      state.planeX = Math.max(-0.82, Math.min(0.82, state.planeX));
-      state.planeY = Math.max(-0.28, Math.min(0.38, state.planeY));
-
-      const targetBank = mx * 0.38;
-      state.bankAngle += (targetBank - state.bankAngle) * 10 * dt;
-
-      const worldSpeed = state.phase === 'flying' ? 250 : 140;
-      clouds.forEach(c => {
-        c.z -= worldSpeed * dt;
-        if (c.z < 30) {
-          c.z = 1220;
-          c.x = (Math.random() - 0.5) * 3.2;
-          c.y = (Math.random() - 0.5) * 0.85;
-        }
-      });
-
-      raindrops.forEach(r => {
-        r.y += r.speed * dt;
-        r.x -= 140 * dt;
-        if (r.y > H) { r.y = -20; r.x = Math.random() * W; }
-        if (r.x < 0) r.x = W;
-      });
-
-      if (state.phase === 'flying') {
-        state.gateZ -= 145 * dt;
-        if (state.gateZ <= 125 && !state.gateCollided) {
-          let closest = 0;
-          let bestDist = 999;
-          LANES.forEach((lane, idx) => {
-            const dist = Math.abs(state.planeX - lane.x);
-            if (dist < bestDist) {
-              bestDist = dist;
-              closest = idx;
-            }
-          });
-          triggerGateCollision(closest);
-        }
-      }
+    function project3D(xWorld, yWorld, zDist) {
+      const fov = Math.min(width, height) * 0.92;
+      const safeZ = Math.max(zDist, 18);
+      const scale = fov / safeZ;
+      const sx = width * 0.5 + xWorld * scale;
+      const sy = height * 0.48 + yWorld * scale;
+      return { sx, sy, scale };
     }
 
-    function drawEnvironment(sceneType, horizonY) {
-      const scroll = (performance.now() * 0.14) % 80;
+    function drawEnvironment(env) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.62);
+      skyGrad.addColorStop(0, env.skyTop);
+      skyGrad.addColorStop(0.58, env.skyMid);
+      skyGrad.addColorStop(1, env.skyHorizon);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, height);
 
-      if (sceneType === 'starry_night') {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-        sky.addColorStop(0, '#071330');
-        sky.addColorStop(1, '#1d4ed8');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, horizonY + 2);
+      const sunX = width * 0.5 + state.planeX * -85;
+      const sunY = height * 0.27 - state.planeY * 45;
+      const sunRadius = Math.max(24, Math.min(width, height) * 0.055);
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, sunRadius * 0.15, sunX, sunY, sunRadius * 3.4);
+      sunGlow.addColorStop(0, env.sunColor);
+      sunGlow.addColorStop(0.35, "rgba(255, 255, 255, 0.26)");
+      sunGlow.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunRadius * 3.4, 0, Math.PI * 2);
+      ctx.fill();
 
-        ctx.fillStyle = '#ffffff';
-        stars.forEach(s => {
-          ctx.beginPath();
-          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        ctx.fillStyle = '#fef9c3';
+      if (env.feature === "aurora") {
+        ctx.save();
+        const grad = ctx.createLinearGradient(0, height * 0.08, width, height * 0.34);
+        grad.addColorStop(0, "rgba(52, 211, 153, 0)");
+        grad.addColorStop(0.45, "rgba(52, 211, 153, 0.34)");
+        grad.addColorStop(0.75, "rgba(56, 189, 248, 0.28)");
+        grad.addColorStop(1, "rgba(168, 85, 247, 0)");
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(W * 0.74, horizonY * 0.34, 34, 0, Math.PI * 2);
-        ctx.fill();
-
-        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
-        sea.addColorStop(0, '#1e3a8a');
-        sea.addColorStop(1, '#091534');
-        ctx.fillStyle = sea;
-        ctx.fillRect(0, horizonY, W, H - horizonY);
-
-        [-0.45, 0.38].forEach(mx => {
-          const px = W * 0.5 + (mx - state.planeX * 0.3) * W * 0.5;
-          ctx.fillStyle = '#1e293b';
-          ctx.beginPath();
-          ctx.moveTo(px - 85, horizonY + 12);
-          ctx.lineTo(px, horizonY - 58);
-          ctx.lineTo(px + 85, horizonY + 12);
-          ctx.closePath();
-          ctx.fill();
-        });
-
-      } else if (sceneType === 'city_skyline') {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-        sky.addColorStop(0, '#38bdf8');
-        sky.addColorStop(1, '#bae6fd');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, horizonY + 2);
-
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(0, horizonY, W, H - horizonY);
-        ctx.fillStyle = '#0284c7';
-        ctx.beginPath();
-        ctx.moveTo(W * 0.45, horizonY);
-        ctx.lineTo(W * 0.55, horizonY);
-        ctx.lineTo(W * 0.72, H);
-        ctx.lineTo(W * 0.28, H);
+        ctx.moveTo(0, height * 0.22);
+        for (let x = 0; x <= width; x += 40) {
+          const wave = Math.sin(x * 0.008 + state.worldZ * 0.0012) * 28;
+          ctx.lineTo(x, height * 0.17 + wave);
+        }
+        ctx.lineTo(width, height * 0.32);
+        ctx.lineTo(0, height * 0.32);
         ctx.closePath();
         ctx.fill();
-
-        const bColors = ['#f97316', '#3b82f6', '#eab308', '#ec4899', '#14b8a6'];
-        for (let i = 0; i < 6; i++) {
-          const t = ((i * 80 + scroll) % 480) / 480;
-          const y = horizonY + Math.pow(t, 1.6) * (H - horizonY);
-          const scale = 0.25 + t * 1.1;
-          const bw = 65 * scale;
-          const bh = 120 * scale;
-
-          ctx.fillStyle = bColors[i % bColors.length];
-          ctx.fillRect(W * 0.2 - i * 18 * scale - bw, y - bh, bw, bh);
-          ctx.fillStyle = bColors[(i + 2) % bColors.length];
-          ctx.fillRect(W * 0.8 + i * 18 * scale, y - bh, bw, bh);
-        }
-
-      } else if (sceneType === 'tropical_ocean') {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-        sky.addColorStop(0, '#0ea5e9');
-        sky.addColorStop(1, '#e0f2fe');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, horizonY + 2);
-
-        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
-        sea.addColorStop(0, '#06b6d4');
-        sea.addColorStop(1, '#0369a1');
-        ctx.fillStyle = sea;
-        ctx.fillRect(0, horizonY, W, H - horizonY);
-
-        [-0.5, 0.48].forEach(ix => {
-          const px = W * 0.5 + (ix - state.planeX * 0.3) * W * 0.55;
-          ctx.fillStyle = '#fde047';
-          ctx.beginPath();
-          ctx.ellipse(px, horizonY + 18, 95, 16, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#16a34a';
-          ctx.beginPath();
-          ctx.arc(px, horizonY + 12, 42, Math.PI, 0);
-          ctx.fill();
-        });
-
-      } else if (sceneType === 'volcanic_canyon') {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-        sky.addColorStop(0, '#7f1d1d');
-        sky.addColorStop(1, '#f97316');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, horizonY + 2);
-
-        const lava = ctx.createLinearGradient(0, horizonY, 0, H);
-        lava.addColorStop(0, '#dc2626');
-        lava.addColorStop(1, '#450a0a');
-        ctx.fillStyle = lava;
-        ctx.fillRect(0, horizonY, W, H - horizonY);
-
-        [-0.42, 0.44].forEach(vx => {
-          const px = W * 0.5 + (vx - state.planeX * 0.3) * W * 0.5;
-          ctx.fillStyle = '#292524';
-          ctx.beginPath();
-          ctx.moveTo(px - 110, horizonY + 24);
-          ctx.lineTo(px - 22, horizonY - 62);
-          ctx.lineTo(px + 22, horizonY - 62);
-          ctx.lineTo(px + 110, horizonY + 24);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(px - 18, horizonY - 64, 36, 6);
-        });
-
-      } else if (sceneType === 'tulip_fields') {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-        sky.addColorStop(0, '#0284c7');
-        sky.addColorStop(1, '#bae6fd');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, horizonY + 2);
-
-        const stripeColors = ['#ec4899', '#facc15', '#a855f7', '#22c55e', '#f97316', '#ef4444'];
-        const strips = 14;
-        for (let i = -strips; i < strips; i++) {
-          ctx.fillStyle = stripeColors[Math.abs(i) % stripeColors.length];
-          ctx.beginPath();
-          ctx.moveTo(W * 0.5 + i * 28, horizonY);
-          ctx.lineTo(W * 0.5 + (i + 1) * 28, horizonY);
-          ctx.lineTo(W * 0.5 + (i + 1) * 140, H);
-          ctx.lineTo(W * 0.5 + i * 140, H);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-      } else if (sceneType === 'stormy_sea') {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-        sky.addColorStop(0, '#1e293b');
-        sky.addColorStop(1, '#475569');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, horizonY + 2);
-
-        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
-        sea.addColorStop(0, '#334155');
-        sea.addColorStop(1, '#0f172a');
-        ctx.fillStyle = sea;
-        ctx.fillRect(0, horizonY, W, H - horizonY);
-
-      } else if (sceneType === 'rainbow_arch') {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-        sky.addColorStop(0, '#0284c7');
-        sky.addColorStop(1, '#e0f2fe');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, horizonY + 2);
-
-        const rbColors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6'];
-        rbColors.forEach((col, idx) => {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 8;
-          ctx.beginPath();
-          ctx.arc(W * 0.52, horizonY + 20, 230 - idx * 8, Math.PI, 0);
-          ctx.stroke();
-        });
-
-        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
-        sea.addColorStop(0, '#06b6d4');
-        sea.addColorStop(1, '#0284c7');
-        ctx.fillStyle = sea;
-        ctx.fillRect(0, horizonY, W, H - horizonY);
-
-      } else {
-        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-        sky.addColorStop(0, '#1e3a8a');
-        sky.addColorStop(0.55, '#f43f5e');
-        sky.addColorStop(1, '#fde047');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, horizonY + 2);
-
-        const sea = ctx.createLinearGradient(0, horizonY, 0, H);
-        sea.addColorStop(0, '#fb7185');
-        sea.addColorStop(1, '#1e3a8a');
-        ctx.fillStyle = sea;
-        ctx.fillRect(0, horizonY, W, H - horizonY);
+        ctx.restore();
       }
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-      ctx.lineWidth = 1.5;
-      for (let r = 0; r < 6; r++) {
-        const t = ((r * 80 + scroll) % 480) / 480;
-        const y = horizonY + Math.pow(t, 1.8) * (H - horizonY);
+      const horizonY = height * 0.56 - state.planeY * 60;
+      const groundGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+      groundGrad.addColorStop(0, env.fogColor);
+      groundGrad.addColorStop(0.28, env.groundColor);
+      groundGrad.addColorStop(1, "#050a16");
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      const corridorHalfW = 420;
+      for (let i = 0; i < 16; i++) {
+        const z1 = ((i / 16) * 2400 + (state.worldZ % 150)) % 2400 + 80;
+        const z2 = z1 + 75;
+        const p1L = project3D(-corridorHalfW - state.planeX * 260, 260, z1);
+        const p2L = project3D(-corridorHalfW - state.planeX * 260, 260, z2);
+        const p1R = project3D(corridorHalfW - state.planeX * 260, 260, z1);
+        const p2R = project3D(corridorHalfW - state.planeX * 260, 260, z2);
+
+        const alpha = Math.max(0.06, Math.min(0.55, 1 - z1 / 2500));
+        ctx.strokeStyle = env.stripeColor;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = Math.max(1.5, 6 * p1L.scale);
+
         ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
+        ctx.moveTo(p1L.sx, p1L.sy);
+        ctx.lineTo(p2L.sx, p2L.sy);
+        ctx.moveTo(p1R.sx, p1R.sy);
+        ctx.lineTo(p2R.sx, p2R.sy);
         ctx.stroke();
       }
-    }
+      ctx.globalAlpha = 1;
 
-    function drawClouds(horizonY, isDark) {
-      const sorted = [...clouds].sort((a, b) => b.z - a.z);
-      sorted.forEach(c => {
-        const scale = 340 / c.z;
-        const sx = W * 0.5 + (c.x - state.planeX * 0.5) * W * 0.44 * scale;
-        const sy = horizonY - 35 + (c.y - state.planeY * 0.25) * H * 0.3 * scale;
-        const r = c.size * scale;
-        if (r < 3 || sx < -220 || sx > W + 220) return;
-
-        ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(255, 255, 255, 0.85)';
-        ctx.beginPath();
-        ctx.arc(sx, sy, r * 0.52, 0, Math.PI * 2);
-        ctx.arc(sx - r * 0.4, sy + r * 0.1, r * 0.38, 0, Math.PI * 2);
-        ctx.arc(sx + r * 0.42, sy + r * 0.12, r * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
-
-    function drawColoredSkyGates(horizonY) {
-      const zClamped = Math.max(125, state.gateZ);
-      const scale = 420 / zClamped;
-
-      let closestIdx = 0;
-      let minD = 999;
-      LANES.forEach((l, i) => {
-        const d = Math.abs(state.planeX - l.x);
-        if (d < minD) { minD = d; closestIdx = i; }
-      });
-
-      LANES.forEach((lane, idx) => {
-        const gx = W * 0.5 + (lane.x - state.planeX * 0.45) * W * 0.45 * scale;
-        const gy = horizonY + 42 + (0.08 - state.planeY * 0.2) * H * 0.22 * scale;
-        const boxW = Math.min(W * 0.22, 118 * scale);
-        const boxH = Math.min(H * 0.26, 128 * scale);
-        const isAligned = idx === closestIdx;
+      for (let i = state.scenerySeed.length - 1; i >= 0; i--) {
+        const item = state.scenerySeed[i];
+        const z = ((item.zNorm * 2500 + (state.worldZ % 2500)) % 2500) + 60;
+        const xWorld = item.side * (520 + item.offset * 700) - state.planeX * 240;
+        const yWorld = env.feature === "stars" ? -280 + item.yJitter * 420 : 250;
+        const p = project3D(xWorld, yWorld, z);
+        const fade = Math.max(0, Math.min(1, (2560 - z) / 900));
 
         ctx.save();
-        ctx.translate(gx, gy);
+        ctx.globalAlpha = fade * 0.88;
+        if (env.feature === "towers") {
+          const w = 68 * p.scale * item.size;
+          const h = 230 * p.scale * item.size;
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(p.sx - w / 2, p.sy - h, w, h);
+          ctx.strokeStyle = env.stripeColor;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(p.sx - w / 2, p.sy - h, w, h);
+        } else if (env.feature === "stars") {
+          ctx.fillStyle = env.sunColor;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, Math.max(1.5, 4.5 * p.scale * item.size), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const baseW = 190 * p.scale * item.size;
+          const peakH = 145 * p.scale * item.size;
+          ctx.fillStyle = env.groundColor;
+          ctx.beginPath();
+          ctx.moveTo(p.sx - baseW * 0.6, p.sy);
+          ctx.lineTo(p.sx, p.sy - peakH);
+          ctx.lineTo(p.sx + baseW * 0.6, p.sy);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
 
-        ctx.fillStyle = lane.fill;
-        ctx.strokeStyle = isAligned ? '#ffffff' : lane.border;
-        ctx.lineWidth = isAligned ? Math.max(3, 5 * scale) : Math.max(2, 3.5 * scale);
+    function drawSkyGates() {
+      if (state.mode !== "flying" && state.mode !== "quiz") return;
 
-        const rad = Math.max(6, 14 * scale);
+      const z = Math.max(60, state.gateZ);
+      const spacingX = 235;
+      const yGate = -20;
+      const gateRadiusWorld = 78;
+
+      GATE_COLORS.forEach((gColor, idx) => {
+        const laneOffset = (idx - 1.5) * spacingX;
+        const xWorld = laneOffset - state.planeX * 250;
+        const yWorld = yGate - state.planeY * 180;
+        const proj = project3D(xWorld, yWorld, z);
+        const r = Math.max(14, gateRadiusWorld * proj.scale);
+
+        ctx.save();
+        ctx.shadowColor = gColor.hex;
+        ctx.shadowBlur = 22 * Math.min(1.6, proj.scale * 1.4);
+
+        ctx.strokeStyle = gColor.hex;
+        ctx.lineWidth = Math.max(3, 8 * proj.scale);
         ctx.beginPath();
-        ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, rad);
-        ctx.fill();
+        ctx.arc(proj.sx, proj.sy, r, 0, Math.PI * 2);
         ctx.stroke();
 
-        if (scale > 0.36) {
-          const pillW = boxW * 0.72;
-          const pillH = Math.max(12, 20 * scale);
-          ctx.fillStyle = lane.badge;
-          ctx.beginPath();
-          ctx.roundRect(-pillW / 2, -boxH * 0.38, pillW, pillH, 6);
-          ctx.fill();
+        ctx.fillStyle = gColor.glow;
+        ctx.globalAlpha = 0.22;
+        ctx.beginPath();
+        ctx.arc(proj.sx, proj.sy, r * 0.88, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
 
-          ctx.fillStyle = lane.name === 'YELLOW' ? '#0f172a' : '#ffffff';
-          ctx.font = `800 ${Math.max(8, Math.round(11 * scale))}px "Plus Jakarta Sans", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(lane.name, 0, -boxH * 0.38 + pillH / 2);
+        if (proj.scale > 0.14) {
+          const fontSize = Math.max(10, Math.round(16 * proj.scale));
+          ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(gColor.name, proj.sx, proj.sy - r - Math.max(6, 10 * proj.scale));
         }
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `700 ${Math.max(14, Math.round(42 * scale))}px Fredoka, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('?', 0, 4 * scale);
-
-        if (scale > 0.42) {
-          ctx.fillStyle = 'rgba(255,255,255,0.92)';
-          ctx.font = `800 ${Math.max(7, Math.round(10 * scale))}px "Plus Jakarta Sans", sans-serif`;
-          ctx.fillText('LANE', 0, boxH * 0.34);
-        }
-
         ctx.restore();
       });
     }
 
-    function drawStylizedPropellerPlane() {
-      const px = W * 0.5 + state.planeX * (W * 0.34);
-      const py = H * 0.65 + state.planeY * (H * 0.18) + Math.sin(performance.now() * 0.006) * 5;
-      const pScale = Math.min(1.15, Math.max(0.75, W / 960));
+    function drawAircraft() {
+      const px = width * 0.5 + state.planeX * (width * 0.24);
+      const py = height * 0.68 + state.planeY * (height * 0.14);
 
       ctx.save();
       ctx.translate(px, py);
-      ctx.scale(pScale, pScale);
-      ctx.rotate(state.bankAngle);
+      ctx.rotate(state.roll * 0.36);
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      const flameLen = state.boostActive ? 34 : 20;
+      const flameGrad = ctx.createLinearGradient(0, 18, 0, 18 + flameLen);
+      flameGrad.addColorStop(0, "#ffffff");
+      flameGrad.addColorStop(0.45, "#22d3ee");
+      flameGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = flameGrad;
       ctx.beginPath();
-      ctx.ellipse(0, 56, 68, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#facc15';
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(-102, -8, 204, 22, 10);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-98, -6, 16, 18);
-      ctx.fillRect(82, -6, 16, 18);
-
-      ctx.fillStyle = '#3b82f6';
-      ctx.beginPath();
-      ctx.roundRect(-36, -22, 72, 11, 5);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 18, 36, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.moveTo(-4, -10);
-      ctx.lineTo(0, -38);
-      ctx.lineTo(4, -10);
+      ctx.moveTo(-7, 18);
+      ctx.lineTo(0, 18 + flameLen);
+      ctx.lineTo(7, 18);
       ctx.closePath();
       ctx.fill();
-      ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = "#e2e8f0";
       ctx.beginPath();
-      ctx.ellipse(0, -8, 9, 14, 0, 0, Math.PI * 2);
+      ctx.moveTo(0, -10);
+      ctx.lineTo(62, 10);
+      ctx.lineTo(54, 18);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(-54, 18);
+      ctx.lineTo(-62, 10);
+      ctx.closePath();
       ctx.fill();
 
-      const propW = 36 * Math.abs(Math.cos(state.propAngle));
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 4;
+      const bodyGrad = ctx.createLinearGradient(0, -34, 0, 24);
+      bodyGrad.addColorStop(0, "#ffffff");
+      bodyGrad.addColorStop(0.55, state.careerMode === "team" ? "#a78bfa" : "#38bdf8");
+      bodyGrad.addColorStop(1, state.careerMode === "team" ? "#6d28d9" : "#0369a1");
+      ctx.fillStyle = bodyGrad;
       ctx.beginPath();
-      ctx.moveTo(-propW, 28);
-      ctx.lineTo(propW, 28);
-      ctx.stroke();
+      ctx.moveTo(0, -36);
+      ctx.quadraticCurveTo(13, -12, 10, 20);
+      ctx.lineTo(-10, 20);
+      ctx.quadraticCurveTo(-13, -12, 0, -36);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.ellipse(0, -11, 5.2, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0284c7";
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.lineTo(24, 24);
+      ctx.lineTo(0, 21);
+      ctx.lineTo(-24, 24);
+      ctx.closePath();
+      ctx.fill();
 
       ctx.restore();
     }
 
-    let lastFrameTime = performance.now();
-    function renderLoop(now) {
-      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
-      lastFrameTime = now;
+    function stepSimulation(dt) {
+      const diffCfg = DIFFICULTIES[state.difficulty];
+      const env = ENVIRONMENTS[Math.min(state.questionIndex, ENVIRONMENTS.length - 1)];
 
-      updatePhysics(dt);
+      if (state.mode === "flying") {
+        let moveX = joyVector.x;
+        let moveY = joyVector.y;
 
-      const currentQ = QUESTIONS[state.qIndex] || QUESTIONS[0];
-      const horizonY = H * 0.45;
+        if (keys.has("arrowleft") || keys.has("a")) moveX -= 1;
+        if (keys.has("arrowright") || keys.has("d")) moveX += 1;
+        if (keys.has("arrowup") || keys.has("w")) moveY -= 1;
+        if (keys.has("arrowdown") || keys.has("s")) moveY += 1;
 
-      drawEnvironment(currentQ.scene, horizonY);
-      drawClouds(horizonY, currentQ.scene === 'starry_night' || currentQ.scene === 'stormy_sea');
+        const mag = Math.hypot(moveX, moveY);
+        if (mag > 1) {
+          moveX /= mag;
+          moveY /= mag;
+        }
 
-      if (currentQ.scene === 'stormy_sea') {
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
-        ctx.lineWidth = 1.5;
-        raindrops.forEach(r => {
-          ctx.beginPath();
-          ctx.moveTo(r.x, r.y);
-          ctx.lineTo(r.x - 4, r.y + r.len);
-          ctx.stroke();
-        });
+        state.boostActive = keys.has(" ");
+        const speedMult = state.boostActive ? 1.35 : 1.0;
+        const forwardSpeed = diffCfg.speed * speedMult;
+
+        state.planeX += moveX * diffCfg.steerSpeed * dt;
+        state.planeY += moveY * (diffCfg.steerSpeed * 0.78) * dt;
+
+        state.planeX = Math.max(-1.05, Math.min(1.05, state.planeX));
+        state.planeY = Math.max(-0.72, Math.min(0.58, state.planeY));
+
+        state.roll += (moveX - state.roll) * Math.min(1, dt * 11);
+        state.pitch += (moveY - state.pitch) * Math.min(1, dt * 10);
+
+        state.worldZ += forwardSpeed * dt;
+        state.gateZ -= forwardSpeed * dt;
+
+        if (!state.gatePassedThisLeg && state.gateZ <= 120) {
+          state.gatePassedThisLeg = true;
+
+          const laneTargets = [-0.72, -0.24, 0.24, 0.72];
+          let closestIdx = 0;
+          let bestDist = Infinity;
+          laneTargets.forEach((lx, idx) => {
+            const d = Math.abs(state.planeX - lx);
+            if (d < bestDist) {
+              bestDist = d;
+              closestIdx = idx;
+            }
+          });
+
+          state.passedGateColor = GATE_COLORS[closestIdx];
+          const alignmentBonus = Math.max(25, Math.round((1 - Math.min(1, bestDist)) * 90 * diffCfg.scoreMult));
+          state.score += alignmentBonus;
+          sfxGatePass();
+          updateHud();
+          openQuizForCurrentGate();
+        }
+      } else if (state.mode === "quiz") {
+        if (!state.quizAnswered) {
+          state.quizTimeLeft = Math.max(0, state.quizTimeLeft - dt);
+          quizTimerTextEl.textContent = `${state.quizTimeLeft.toFixed(1)}s`;
+          quizTimerBarEl.style.width = `${(state.quizTimeLeft / 15.0) * 100}%`;
+          if (state.quizTimeLeft <= 4.0) {
+            quizTimerTextEl.classList.add("urgent");
+          } else {
+            quizTimerTextEl.classList.remove("urgent");
+          }
+          if (state.quizTimeLeft <= 0) {
+            selectQuizChoice(-1);
+          }
+        }
+      } else {
+        state.worldZ += diffCfg.speed * 0.35 * dt;
+        state.roll = Math.sin(performance.now() * 0.0014) * 0.14;
       }
 
-      if (state.phase === 'flying') {
-        drawColoredSkyGates(horizonY);
-      }
-
-      drawStylizedPropellerPlane();
-
-      if (state.flashAlpha > 0) {
-        ctx.fillStyle = `rgba(255, 255, 255, ${state.flashAlpha})`;
-        ctx.fillRect(0, 0, W, H);
-      }
-
-      requestAnimationFrame(renderLoop);
+      drawEnvironment(env);
+      drawSkyGates();
+      drawAircraft();
     }
 
-    window.onload = function () {
-      lastFrameTime = performance.now();
-      requestAnimationFrame(renderLoop);
-    };
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+      state.lastFrameTime = now;
+      stepSimulation(dt);
+      requestAnimationFrame(loop);
+    }
+
+    updateHud();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
